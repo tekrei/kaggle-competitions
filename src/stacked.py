@@ -13,6 +13,7 @@ from sklearn.linear_model import SGDClassifier
 from xgboost import XGBClassifier
 
 from ensemble import Ensemble
+from submission import validate_submission
 from utility import parse_script_args, read_data, preprocess
 
 
@@ -177,6 +178,7 @@ def main(argv=None):
     sub = pd.DataFrame()
     sub['id'] = id_test
     sub['target'] = y_pred
+    validate_submission(sub, id_test)
     sub.to_csv(args.output_dir / f'{"-".join(models.keys())}.csv', index=False)
 
 if __name__ == "__main__":

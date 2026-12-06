@@ -3,6 +3,7 @@ import gc
 import lightgbm as lgb
 from sklearn.model_selection import StratifiedKFold
 
+from submission import validate_submission
 from utility import gini_lgb, parse_script_args, preprocess, read_data
 
 # LightGBM params
@@ -73,6 +74,7 @@ def main(argv=None):
 
 
     # Create a submission file
+    validate_submission(submission, df_test['id'])
     submission.to_csv(
         args.output_dir / f'stratified-{kfold}fold-lgb.csv', index=False)
 

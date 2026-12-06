@@ -8,6 +8,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from data import get_data_dir
+from submission import validate_spark_submission
 from utility import parse_script_args
 
 
@@ -80,6 +81,7 @@ def main(argv=None):
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{gini}-{time.time()}.csv'
+    validate_spark_submission(submission, test_data.select("id"))
     submission.coalesce(1).write.csv(str(output_path), header="true")
     print("exported predictions for submission")
     spark.stop()

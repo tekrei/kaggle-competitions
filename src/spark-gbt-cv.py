@@ -9,6 +9,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from data import get_data_dir
+from submission import validate_spark_submission
 from utility import parse_script_args
 
 # A simple Apache Spark MLLib GBTClassifier with CrossValidation example
@@ -98,6 +99,7 @@ def main(argv=None):
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{auc_roc}-{gini}.csv'
+    validate_spark_submission(submission, test_data.select("id"))
     submission.coalesce(1).write.csv(str(output_path), header="true")
 
 

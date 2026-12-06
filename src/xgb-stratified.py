@@ -3,6 +3,7 @@ import gc
 import xgboost as xgb
 from sklearn.model_selection import StratifiedKFold
 
+from submission import validate_submission
 from utility import gini_xgb, parse_script_args, preprocess, read_data
 
 # Read in our input data
@@ -38,6 +39,7 @@ def main(argv=None):
     y = df_train['target'].values
     submission = df_test['id'].to_frame()
     submission['target'] = 0
+    expected_ids = df_test['id'].copy()
     df_train = None
 
     X_test = df_test[features].values
@@ -75,6 +77,7 @@ def main(argv=None):
 
 
     # Create a submission file
+    validate_submission(submission, expected_ids)
     submission.to_csv(
         args.output_dir / f'stratified-{kfold}fold.csv', index=False)
 
