@@ -2,6 +2,8 @@ import importlib.util
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,6 +45,30 @@ class ScriptImportTests(unittest.TestCase):
                     spec.loader.exec_module(module)
 
                 self.assertTrue(callable(module.main))
+
+    def test_all_script_help_options_exit_without_loading_data(self):
+        for script_name in SCRIPT_NAMES:
+            with self.subTest(script=script_name):
+                script_path = SRC_DIR / script_name
+                module_name = script_path.stem.replace("-", "_")
+                spec = importlib.util.spec_from_file_location(
+                    module_name, script_path)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+
+                with (
+                    redirect_stdout(StringIO()),
+                    redirect_stderr(StringIO()),
+                    patch.object(
+                        data,
+                        "get_data_dir",
+                        side_effect=AssertionError("data loading on --help"),
+                    ),
+                    self.assertRaises(SystemExit) as exit_info,
+                ):
+                    module.main(["--help"])
+
+                self.assertEqual(exit_info.exception.code, 0)
 
     def test_common_cli_options_are_parsed(self):
         with tempfile.TemporaryDirectory() as temp_dir:
