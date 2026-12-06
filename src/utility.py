@@ -99,6 +99,14 @@ def plot_corr(corr, size=10):
     plt.yticks(range(len(corr.columns)), corr.columns)
 
 
+def get_aligned_dummies(df_train, df_test, columns, target_column='target'):
+    df_train = pd.get_dummies(df_train, columns=columns, dtype=np.uint8)
+    df_test = pd.get_dummies(df_test, columns=columns, dtype=np.uint8)
+    test_columns = [column for column in df_train.columns
+                    if column != target_column]
+    return df_train, df_test.reindex(columns=test_columns, fill_value=0)
+
+
 def preprocess(df_train, df_test):
     print("Before preprocessing %s %s "%(df_train.values.shape, df_test.values.shape))
 
@@ -112,8 +120,8 @@ def preprocess(df_train, df_test):
 
     cat_features = [a for a in df_train.columns if a.endswith('cat')]
 
-    df_train = pd.get_dummies(df_train, columns=cat_features)
-    df_test = pd.get_dummies(df_test, columns=cat_features)
+    df_train, df_test = get_aligned_dummies(
+        df_train, df_test, columns=cat_features)
 
     # columns with very skewed data ['ps_ind_10_bin','ps_ind_11_bin','ps_ind_12_bin','ps_ind_13_bin'].
     # columns with outliers ['ps_ind_14', 'ps_car_10_cat']

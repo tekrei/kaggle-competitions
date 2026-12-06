@@ -2,7 +2,7 @@ from collections import OrderedDict
 from operator import itemgetter
 
 import matplotlib.pylab as plt
-from pandas import DataFrame, get_dummies
+from pandas import DataFrame
 from sklearn.feature_selection import SelectFromModel
 from sklearn.metrics import auc
 from sklearn.model_selection import train_test_split
@@ -10,7 +10,8 @@ from xgboost import XGBClassifier, plot_importance, plot_tree
 
 # importance analysis with XGBoost
 
-from utility import gini, gini_xgb, plot_corr, read_data, change_datatype
+from utility import (change_datatype, get_aligned_dummies, gini, gini_xgb,
+                     plot_corr, read_data)
 
 df_train, df_test = read_data()
 
@@ -41,8 +42,8 @@ drop_set = ['ps_ind_10_bin', 'ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin', 
 
 # one hot encodable columns: 'ps_ind_01', 'ps_ind_03', 'ps_ind_15', 'ps_reg_02', 'ps_car_04_cat', 'ps_car_06_cat', 'ps_car_15'
 ohe_columns = ['ps_ind_01', 'ps_ind_03', 'ps_ind_15', 'ps_reg_02', 'ps_car_04_cat', 'ps_car_06_cat', 'ps_car_15']
-df_train = get_dummies(df_train, columns = ohe_columns)
-df_test = get_dummies(df_test, columns = ohe_columns)
+df_train, df_test = get_aligned_dummies(
+    df_train, df_test, columns=ohe_columns)
 
 
 df_train = df_train.drop(drop_set, axis=1)

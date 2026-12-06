@@ -1,0 +1,40 @@
+import importlib
+import sys
+import unittest
+from pathlib import Path
+
+import pandas as pd
+
+SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+preprocess = importlib.import_module("utility").preprocess
+
+
+class PreprocessTests(unittest.TestCase):
+    def test_aligns_train_and_test_columns_for_unseen_categories(self):
+        train = pd.DataFrame({
+            "id": [1, 2],
+            "target": [0, 1],
+            "ps_car_04_cat": [0, 1],
+            "ps_calc_01": [0.1, 0.2],
+        })
+        test = pd.DataFrame({
+            "id": [3, 4],
+            "ps_car_04_cat": [1, 2],
+            "ps_calc_01": [0.3, 0.4],
+        })
+
+        processed_train, processed_test = preprocess(train, test)
+
+        train_features = processed_train.drop(columns="target")
+        self.assertListEqual(
+            train_features.columns.tolist(), processed_test.columns.tolist())
+        self.assertNotIn("ps_calc_01", train_features.columns)
+        self.assertEqual(processed_test.loc[1, "ps_car_04_cat_0"], 0)
+        self.assertEqual(processed_test.loc[1, "ps_car_04_cat_1"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
