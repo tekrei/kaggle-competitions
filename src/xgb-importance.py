@@ -4,14 +4,14 @@ from operator import itemgetter
 import matplotlib.pylab as plt
 from pandas import DataFrame
 from sklearn.feature_selection import SelectFromModel
-from sklearn.metrics import auc
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier, plot_importance, plot_tree
 
 # importance analysis with XGBoost
 
-from utility import (change_datatype, get_aligned_dummies, gini_xgb, plot_corr,
-                     parse_script_args, read_data)
+from utility import (get_aligned_dummies, parse_script_args, plot_corr,
+                     read_data)
 
 
 def main(argv=None):
@@ -85,8 +85,8 @@ def main(argv=None):
 
 
     params = {
-        'feval': gini_xgb,
-        'maximize': True,
+        'objective': 'binary:logistic',
+        'eval_metric': 'auc',
         'random_state': args.seed,
     }
 
@@ -96,8 +96,8 @@ def main(argv=None):
     model.fit(X_train, y_train)
 
     # make predictions for test data and evaluate
-    y_pred = model.predict(X_test)
-    print("AUC: %.5f" % auc(y_test, [round(value) for value in y_pred]))
+    y_pred = model.predict_proba(X_test)[:, 1]
+    print("AUC: %.5f" % roc_auc_score(y_test, y_pred))
 
 
     # plot feature importances

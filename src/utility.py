@@ -63,7 +63,7 @@ def gini_normalized(actual, pred):
 
 
 def gini_xgb(preds, dtrain):
-    return [('gini', gini_normalized(dtrain.get_label(), preds))]
+    return 'gini', gini_normalized(dtrain.get_label(), preds)
 
 def gini_lgb(preds, dtrain):
     return [('gini', gini_normalized(dtrain.get_label(), preds), True)]
@@ -88,6 +88,16 @@ def plot_corr(corr, size=10):
 
 
 def get_aligned_dummies(df_train, df_test, columns, target_column='target'):
+    train_float16_columns = {
+        column: np.float32 for column in columns
+        if df_train[column].dtype == np.float16
+    }
+    test_float16_columns = {
+        column: np.float32 for column in columns
+        if df_test[column].dtype == np.float16
+    }
+    df_train = df_train.astype(train_float16_columns)
+    df_test = df_test.astype(test_float16_columns)
     df_train = pd.get_dummies(df_train, columns=columns, dtype=np.uint8)
     df_test = pd.get_dummies(df_test, columns=columns, dtype=np.uint8)
     test_columns = [column for column in df_train.columns

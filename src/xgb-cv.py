@@ -1,6 +1,5 @@
 import xgboost as xgb
 import gc
-from pandas import get_dummies
 
 from utility import gini_xgb, parse_script_args, read_data
 
@@ -44,7 +43,7 @@ def main(argv=None):
         'reg_alpha': 0,
         'reg_lambda': 1,
         'objective': 'binary:logistic',
-        'silent': True,
+        'verbosity': 0,
         'seed': args.seed,
     }
 
@@ -65,14 +64,20 @@ def main(argv=None):
     result = xgb.cv(
         params,
         xgb.DMatrix(X, y),
-        100,
-        args.folds,
+        num_boost_round=100,
+        nfold=args.folds,
         early_stopping_rounds=10,
-        feval=gini_xgb,
+        custom_metric=gini_xgb,
         maximize=True,
         verbose_eval=10,
     )
     print(result)
+    model = xgb.train(
+        params,
+        xgb.DMatrix(X, y),
+        num_boost_round=len(result),
+        verbose_eval=False,
+    )
     submission['target'] = model.predict(xgb.DMatrix(X_test))
     gc.collect()
 

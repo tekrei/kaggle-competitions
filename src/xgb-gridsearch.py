@@ -55,8 +55,14 @@ def main(argv=None):
                           random_state=args.seed)
     print("created model")
 
+    predictors = [column for column in df_train.columns
+                  if column not in ('id', 'target')]
     search = grid_search(
-        model, df_train, df_train['target'].values, cv_folds=args.folds)
+        model,
+        df_train[predictors],
+        df_train['target'].values,
+        cv_folds=args.folds,
+    )
     pd.DataFrame(search.cv_results_).to_csv(
         args.output_dir / "grid-search.csv", index=False)
 

@@ -15,8 +15,9 @@ def main(argv=None):
     )
     params = {
     #    'max_depth': 5,
+        'objective': 'binary',
+        'metric': 'None',
         'learning_rate': 0.02,
-        'n_estimators': 650,
         'max_bin': 10,
         'subsample':0.8,
         'subsample_freq':10,
@@ -55,9 +56,17 @@ def main(argv=None):
         d_train = lgb.Dataset(X_train, y_train)
         d_eval = lgb.Dataset(X_valid, y_valid, reference=d_train)
         # train the model
-        model = lgb.train(params, d_train, num_boost_round=2000,
-                    valid_sets=d_eval, early_stopping_rounds=100,
-                    feval=gini_lgb, verbose_eval=50)
+        model = lgb.train(
+            params,
+            d_train,
+            num_boost_round=2000,
+            valid_sets=[d_eval],
+            feval=gini_lgb,
+            callbacks=[
+                lgb.early_stopping(100),
+                lgb.log_evaluation(50),
+            ],
+        )
         # predict using best iteration and save the result
         submission['target'] += model.predict(X_test, num_iteration=model.best_iteration) / kfold
         gc.collect()

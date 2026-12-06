@@ -35,7 +35,7 @@ class GiniTests(unittest.TestCase):
         dtrain.get_label.return_value = [0, 0, 1, 1]
         predictions = [0.1, 0.2, 0.8, 0.9]
 
-        self.assertEqual(gini_xgb(predictions, dtrain), [('gini', 1.0)])
+        self.assertEqual(gini_xgb(predictions, dtrain), ('gini', 1.0))
         self.assertEqual(gini_lgb(predictions, dtrain), [('gini', 1.0, True)])
 
 

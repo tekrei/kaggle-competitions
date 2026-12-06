@@ -89,7 +89,8 @@ def main(argv=None):
     ids = test_data.select("id").rdd.map(lambda x: int(x[0]))
 
     # we should provide probability of 2nd class
-    targets = predictions.select("probability").rdd.map(lambda x: x[0][1])
+    targets = predictions.select("probability").rdd.map(
+        lambda x: float(x[0][1]))
 
     # create data frame consists of id and probabilities
     submission = spark.createDataFrame(ids.zip(targets), StructType([StructField(

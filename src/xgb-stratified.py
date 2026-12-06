@@ -27,9 +27,8 @@ def main(argv=None):
         'subsample': 0.8,
         'eta': 0.025,
         'gamma': 0.65,
-        'num_boost_round': 700,
         'seed': args.seed,
-        'silent': True
+        'verbosity': 0,
     }
 
 
@@ -57,11 +56,21 @@ def main(argv=None):
         d_train = xgb.DMatrix(X_train, y_train)
         watchlist = [(d_train, 'train'), (xgb.DMatrix(X_valid, y_valid), 'valid')]
         # train the model
-        model = xgb.train(params, d_train, 2000, watchlist,
-                          early_stopping_rounds=100, feval=gini_xgb, maximize=True, verbose_eval=50)
+        model = xgb.train(
+            params,
+            d_train,
+            num_boost_round=2000,
+            evals=watchlist,
+            early_stopping_rounds=100,
+            custom_metric=gini_xgb,
+            maximize=True,
+            verbose_eval=50,
+        )
         # predict using best iteration and save the result
-        submission['target'] += model.predict(xgb.DMatrix(
-            X_test), ntree_limit=model.best_ntree_limit) / kfold
+        submission['target'] += model.predict(
+            xgb.DMatrix(X_test),
+            iteration_range=(0, model.best_iteration + 1),
+        ) / kfold
         gc.collect()
 
 
