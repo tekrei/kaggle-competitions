@@ -4,7 +4,7 @@ import lightgbm as lgb
 from sklearn.model_selection import StratifiedKFold
 
 from cli import parse_script_args
-from data import read_data
+from data import competition_column_names, read_data
 from metrics import gini_lgb
 from preprocessing import preprocess
 from submission import validate_submission
@@ -32,7 +32,7 @@ def main(argv=None):
 
 
     # Read in our input data
-    df_train, df_test = read_data()
+    df_train, df_test = read_data(args.competition)
 
     df_train, df_test = preprocess(df_train, df_test)
 
@@ -77,7 +77,15 @@ def main(argv=None):
 
 
     # Create a submission file
-    validate_submission(submission, df_test['id'])
+    id_column, target_column = competition_column_names(args.competition)
+    submission = submission.rename(
+        columns={"id": id_column, "target": target_column})
+    validate_submission(
+        submission,
+        df_test["id"],
+        id_column=id_column,
+        score_column=target_column,
+    )
     submission.to_csv(
         args.output_dir / f'stratified-{kfold}fold-lgb.csv', index=False)
 

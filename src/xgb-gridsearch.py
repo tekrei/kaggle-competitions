@@ -5,6 +5,7 @@ from sklearn.model_selection import GridSearchCV
 from cli import parse_script_args
 from data import read_data
 from metrics import gini_scorer
+from preprocessing import drop_shared_columns
 
 # grid search example using XGBoost
 
@@ -35,20 +36,23 @@ def main(argv=None):
         default_folds=4,
         argv=argv,
     )
-    df_train, df_test = read_data()
+    df_train, df_test = read_data(args.competition)
 
     # drop ps_calc_ columns
-    col_to_drop = df_train.columns[df_train.columns.str.startswith('ps_calc_')]
-    df_train = df_train.drop(col_to_drop, axis=1)
-    df_test = df_test.drop(col_to_drop, axis=1)
+    col_to_drop = [
+        column for column in df_train.columns
+        if column.startswith("ps_calc_")
+    ]
+    df_train, df_test = drop_shared_columns(
+        df_train, df_test, col_to_drop)
     # columns with very skewed data ['ps_ind_10_bin','ps_ind_11_bin','ps_ind_12_bin','ps_ind_13_bin'].
     # columns with outliers ['ps_ind_14', 'ps_car_10_cat']
     # drop low covariance columns
     drop_set = ['ps_ind_10_bin', 'ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin', 'ps_ind_14',
                 'ps_ind_18_bin', 'ps_car_10_cat', 'ps_car_11_cat']
 
-    df_train = df_train.drop(drop_set, axis=1)
-    df_test = df_test.drop(drop_set, axis=1)
+    df_train, df_test = drop_shared_columns(
+        df_train, df_test, drop_set)
 
 
     model = XGBClassifier(learning_rate=0.1, max_depth=4, n_estimators=100,

@@ -1,3 +1,4 @@
+import importlib
 import importlib.util
 import sys
 import tempfile
@@ -11,6 +12,7 @@ import pandas as pd
 SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+data = importlib.import_module("data")
 
 SCRIPT_PATH = SRC_DIR / "xgb.py"
 SPEC = importlib.util.spec_from_file_location("xgb_script", SCRIPT_PATH)
@@ -53,7 +55,7 @@ class XGBoostGridSearchTests(unittest.TestCase):
                 }
             )
             with (
-                patch.object(xgb_script, "get_data_dir", return_value=data_dir),
+                patch.object(data, "get_data_dir", return_value=data_dir),
                 patch.object(
                     xgb_script, "grid_search", return_value=search
                 ) as run_search,

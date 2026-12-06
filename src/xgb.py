@@ -5,7 +5,7 @@ from sklearn.model_selection import GridSearchCV
 from xgboost.sklearn import XGBClassifier
 
 from cli import parse_script_args
-from data import get_data_dir
+from data import read_data
 
 
 def grid_search(model, df_train, predictors, cv_folds=4):
@@ -28,9 +28,7 @@ def main(argv=None):
         default_folds=4,
         argv=argv,
     )
-    data_dir = get_data_dir()
-    train_df = pd.read_csv(data_dir / "train.csv", na_values="-1")
-    test_df = pd.read_csv(data_dir / "test.csv", na_values="-1")
+    train_df, test_df = read_data(args.competition)
 
     train_df.corr().to_csv(args.output_dir / "train_corr.csv")
     test_df.corr().to_csv(args.output_dir / "test_corr.csv")
@@ -39,7 +37,11 @@ def main(argv=None):
         train_df.columns.str.startswith("ps_calc_")]
     train_df = train_df.drop(col_to_drop, axis=1)
     dropped_features = ["ps_ind_11_bin", "ps_ind_12_bin", "ps_ind_13_bin"]
-    train_df = train_df.drop(dropped_features, axis=1)
+    train_df = train_df.drop(
+        columns=[
+            column for column in dropped_features
+            if column in train_df.columns
+        ])
 
     print("loaded data")
 

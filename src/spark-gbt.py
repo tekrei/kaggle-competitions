@@ -7,8 +7,8 @@ from pyspark.ml.feature import VectorAssembler
 from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
-from data import get_data_dir
 from cli import parse_script_args
+from data import competition_column_names, get_data_dir
 from submission import validate_spark_submission
 
 
@@ -21,10 +21,13 @@ def main(argv=None):
 
     spark.sparkContext.setCheckpointDir('checkpoint/')
 
-    data_dir = get_data_dir()
+    data_dir = get_data_dir(args.competition)
     train_data = spark.read.csv(
         str(data_dir / 'train.csv'), header="true", inferSchema="true")
-
+    id_column, target_column = competition_column_names(args.competition)
+    train_data = (train_data
+                  .withColumnRenamed(id_column, "id")
+                  .withColumnRenamed(target_column, "target"))
 
     train_data = train_data.na.fill(-1)
 
@@ -62,6 +65,7 @@ def main(argv=None):
     # prepare submission
     test_data = spark.read.csv(
         str(data_dir / 'test.csv'), header="true", inferSchema="true")
+    test_data = test_data.withColumnRenamed(id_column, "id")
     test_data = test_data.na.fill(-1)
     print("loaded testing data")
 
@@ -81,7 +85,16 @@ def main(argv=None):
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{gini}-{time.time()}.csv'
-    validate_spark_submission(submission, test_data.select("id"))
+    submission = (submission
+                  .withColumnRenamed("id", id_column)
+                  .withColumnRenamed("target", target_column))
+    expected_ids = test_data.select("id").withColumnRenamed("id", id_column)
+    validate_spark_submission(
+        submission,
+        expected_ids,
+        id_column=id_column,
+        score_column=target_column,
+    )
     submission.coalesce(1).write.csv(str(output_path), header="true")
     print("exported predictions for submission")
     spark.stop()

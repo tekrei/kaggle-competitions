@@ -2,7 +2,27 @@ import numpy as np
 import pandas as pd
 
 
+def drop_shared_columns(df_train, df_test, columns):
+    shared_columns = [
+        column for column in columns
+        if column in df_train.columns and column in df_test.columns
+    ]
+    return (
+        df_train.drop(columns=shared_columns),
+        df_test.drop(columns=shared_columns),
+    )
+
+
 def get_aligned_dummies(df_train, df_test, columns, target_column="target"):
+    columns = [
+        column for column in columns
+        if column in df_train.columns and column in df_test.columns
+    ]
+    if not columns:
+        test_columns = [column for column in df_train.columns
+                        if column != target_column]
+        return df_train, df_test.reindex(columns=test_columns, fill_value=0)
+
     train_float16_columns = {
         column: np.float32 for column in columns
         if df_train[column].dtype == np.float16
@@ -24,10 +44,12 @@ def preprocess(df_train, df_test):
     print(
         f"Before preprocessing {df_train.values.shape} {df_test.values.shape} ")
 
-    col_to_drop = df_train.columns[
-        df_train.columns.str.startswith("ps_calc_")]
-    df_train = df_train.drop(col_to_drop, axis=1)
-    df_test = df_test.drop(col_to_drop, axis=1)
+    col_to_drop = [
+        column for column in df_train.columns
+        if column.startswith("ps_calc_") and column in df_test.columns
+    ]
+    df_train, df_test = drop_shared_columns(
+        df_train, df_test, col_to_drop)
 
     cat_features = [column for column in df_train.columns
                     if column.endswith("cat")]

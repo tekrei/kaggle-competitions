@@ -20,6 +20,14 @@ class PandasSubmissionTests(unittest.TestCase):
             [1, 2],
         )
 
+    def test_accepts_santander_submission_headers(self):
+        submission_validator.validate_submission(
+            pd.DataFrame({"ID": [1, 2], "TARGET": [0.2, 0.8]}),
+            [1, 2],
+            id_column="ID",
+            score_column="TARGET",
+        )
+
     def test_rejects_invalid_schema_ids_and_scores(self):
         expected_ids = [1, 2]
         invalid_submissions = [
@@ -70,6 +78,18 @@ class SparkSubmissionTests(unittest.TestCase):
 
         submission_validator.validate_spark_submission(
             submission, expected_ids)
+
+    def test_accepts_santander_submission_headers(self):
+        expected_ids = self.spark.createDataFrame([(1,), (2,)], ["ID"])
+        submission = self.spark.createDataFrame(
+            [(1, 0.2), (2, 0.8)], ["ID", "TARGET"])
+
+        submission_validator.validate_spark_submission(
+            submission,
+            expected_ids,
+            id_column="ID",
+            score_column="TARGET",
+        )
 
     def test_rejects_invalid_schema_ids_and_scores(self):
         expected_ids = self.spark.createDataFrame([(1,), (2,)], ["id"])

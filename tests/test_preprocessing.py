@@ -9,7 +9,8 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-preprocess = importlib.import_module("preprocessing").preprocess
+preprocessing = importlib.import_module("preprocessing")
+preprocess = preprocessing.preprocess
 
 
 class PreprocessTests(unittest.TestCase):
@@ -37,6 +38,22 @@ class PreprocessTests(unittest.TestCase):
         self.assertEqual(processed_test.loc[1, "ps_car_04_cat_0"], 0)
         self.assertEqual(processed_test.loc[1, "ps_car_04_cat_1"], 0)
         self.assertIn("ps_car_06_cat_0.0", train_features.columns)
+
+    def test_preprocesses_numeric_features_without_porto_columns(self):
+        train = pd.DataFrame({
+            "id": [1, 2],
+            "target": [0, 1],
+            "var3": [10, 20],
+        })
+        test = pd.DataFrame({"id": [3], "var3": [30]})
+
+        processed_train, processed_test = preprocess(train, test)
+
+        self.assertListEqual(
+            processed_train.drop(columns="target").columns.tolist(),
+            processed_test.columns.tolist(),
+        )
+        self.assertListEqual(processed_test["var3"].tolist(), [30])
 
 
 if __name__ == "__main__":

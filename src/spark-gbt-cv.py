@@ -8,8 +8,8 @@ from pyspark.ml.tuning import CrossValidator, ParamGridBuilder
 from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
-from data import get_data_dir
 from cli import parse_script_args
+from data import competition_column_names, get_data_dir
 from submission import validate_spark_submission
 
 # A simple Apache Spark MLLib GBTClassifier with CrossValidation example
@@ -25,16 +25,24 @@ def main(argv=None):
 
     spark.sparkContext.setCheckpointDir('checkpoint/')
 
-    data_dir = get_data_dir()
+    data_dir = get_data_dir(args.competition)
     train_data = spark.read.csv(str(data_dir / 'train.csv'), header="true", inferSchema="true")
     train_data = train_data.na.fill(-1)
     test_data = spark.read.csv(str(data_dir / 'test.csv'), header="true", inferSchema="true")
     test_data = test_data.na.fill(-1)
+    id_column, target_column = competition_column_names(args.competition)
+    train_data = (train_data
+                  .withColumnRenamed(id_column, "id")
+                  .withColumnRenamed(target_column, "target"))
+    test_data = test_data.withColumnRenamed(id_column, "id")
 
     print("loaded training (%d, %d) and testing (%d, %d)"%(train_data.count(), len(train_data.columns), test_data.count(), len(test_data.columns)))
 
     # drop ps_calc_* columns
-    ps_calc_columns = [col for col in train_data.columns if col.startswith("ps_calc_")]
+    ps_calc_columns = [
+        column for column in train_data.columns
+        if column.startswith("ps_calc_") and column in test_data.columns
+    ]
     train_data = train_data.drop(*ps_calc_columns)
     test_data = test_data.drop(*ps_calc_columns)
 
@@ -99,7 +107,16 @@ def main(argv=None):
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{auc_roc}-{gini}.csv'
-    validate_spark_submission(submission, test_data.select("id"))
+    submission = (submission
+                  .withColumnRenamed("id", id_column)
+                  .withColumnRenamed("target", target_column))
+    expected_ids = test_data.select("id").withColumnRenamed("id", id_column)
+    validate_spark_submission(
+        submission,
+        expected_ids,
+        id_column=id_column,
+        score_column=target_column,
+    )
     submission.coalesce(1).write.csv(str(output_path), header="true")
 
 

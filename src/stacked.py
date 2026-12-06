@@ -14,7 +14,7 @@ from xgboost import XGBClassifier
 
 from ensemble import Ensemble
 from cli import parse_script_args
-from data import read_data
+from data import competition_column_names, read_data
 from preprocessing import preprocess
 from submission import validate_submission
 
@@ -28,7 +28,7 @@ def main(argv=None):
     start = time.time()
 
     # Read in our input data
-    df_train, df_test = read_data()
+    df_train, df_test = read_data(args.competition)
 
     df_train, df_test = preprocess(df_train, df_test)
 
@@ -180,7 +180,14 @@ def main(argv=None):
     sub = pd.DataFrame()
     sub['id'] = id_test
     sub['target'] = y_pred
-    validate_submission(sub, id_test)
+    id_column, target_column = competition_column_names(args.competition)
+    sub = sub.rename(columns={"id": id_column, "target": target_column})
+    validate_submission(
+        sub,
+        id_test,
+        id_column=id_column,
+        score_column=target_column,
+    )
     sub.to_csv(args.output_dir / f'{"-".join(models.keys())}.csv', index=False)
 
 if __name__ == "__main__":

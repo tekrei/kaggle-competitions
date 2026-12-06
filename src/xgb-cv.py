@@ -3,8 +3,9 @@ import gc
 import xgboost as xgb
 
 from cli import parse_script_args
-from data import read_data
+from data import competition_column_names, read_data
 from metrics import gini_xgb
+from preprocessing import drop_shared_columns
 from submission import validate_submission
 
 # Read in our input data
@@ -15,12 +16,15 @@ def main(argv=None):
         default_folds=8,
         argv=argv,
     )
-    df_train, df_test = read_data()
+    df_train, df_test = read_data(args.competition)
 
     # drop ps_calc_ columns
-    col_to_drop = df_train.columns[df_train.columns.str.startswith('ps_calc_')]
-    df_train = df_train.drop(col_to_drop, axis=1)
-    df_test = df_test.drop(col_to_drop, axis=1)
+    col_to_drop = [
+        column for column in df_train.columns
+        if column.startswith("ps_calc_")
+    ]
+    df_train, df_test = drop_shared_columns(
+        df_train, df_test, col_to_drop)
     # columns with very skewed data ['ps_ind_10_bin','ps_ind_11_bin','ps_ind_12_bin','ps_ind_13_bin'].
     # columns with outliers ['ps_ind_14', 'ps_car_10_cat']
     # drop low covariance columns
@@ -33,8 +37,8 @@ def main(argv=None):
     # df_train = get_dummies(df_train, columns=ohe_columns)
     # df_test = get_dummies(df_test, columns=ohe_columns)
 
-    df_train = df_train.drop(drop_set, axis=1)
-    df_test = df_test.drop(drop_set, axis=1)
+    df_train, df_test = drop_shared_columns(
+        df_train, df_test, drop_set)
 
     # Set xgboost parameters
     params = {
@@ -88,7 +92,15 @@ def main(argv=None):
 
 
     # Create a submission file
-    validate_submission(submission, expected_ids)
+    id_column, target_column = competition_column_names(args.competition)
+    submission = submission.rename(
+        columns={"id": id_column, "target": target_column})
+    validate_submission(
+        submission,
+        expected_ids,
+        id_column=id_column,
+        score_column=target_column,
+    )
     submission.to_csv(args.output_dir / 'submission.csv', index=False)
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import pandas as pd
+
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
@@ -42,7 +44,34 @@ class GetDataDirTests(unittest.TestCase):
             ):
                 self.assertEqual(data.get_data_dir(), data_dir)
 
-            download.assert_called_once_with(data.COMPETITION)
+            download.assert_called_once_with(data.PSSDP_COMPETITION)
+
+    def test_selects_santander_download_and_normalizes_columns(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            download = Mock(return_value=str(data_dir))
+            kagglehub = Mock(competition_download=download)
+            train = pd.DataFrame({
+                "ID": [1, 2],
+                "var3": [10, 20],
+                "TARGET": [0, 1],
+            })
+            test = pd.DataFrame({"ID": [3], "var3": [30]})
+            train.to_csv(data_dir / "train.csv", index=False)
+            test.to_csv(data_dir / "test.csv", index=False)
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                train_df, test_df = data.read_data(
+                    data.SANTANDER_COMPETITION)
+
+            download.assert_called_once_with(data.SANTANDER_COMPETITION)
+            self.assertIn("id", train_df.columns)
+            self.assertIn("target", train_df.columns)
+            self.assertListEqual(test_df.columns.tolist(), ["id", "var3"])
+            self.assertListEqual(train_df["target"].tolist(), [0, 1])
 
     def test_reports_missing_files_from_download(self):
         with tempfile.TemporaryDirectory() as temp_dir:

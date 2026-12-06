@@ -6,20 +6,21 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import NumericType
 
-SUBMISSION_COLUMNS = ["id", "target"]
-
 
 def validate_submission(
     submission: pd.DataFrame,
     expected_ids: Iterable[object],
+    id_column="id",
+    score_column="target",
 ) -> None:
     if not isinstance(submission, pd.DataFrame):
         raise TypeError("Submission must be a pandas DataFrame")
-    if submission.columns.tolist() != SUBMISSION_COLUMNS:
+    columns = [id_column, score_column]
+    if submission.columns.tolist() != columns:
         raise ValueError(
-            f"Submission columns must be exactly {SUBMISSION_COLUMNS}")
+            f"Submission columns must be exactly {columns}")
 
-    ids = submission["id"]
+    ids = submission[id_column]
     expected_ids = pd.Index(list(expected_ids))
     if ids.isna().any() or expected_ids.hasnans:
         raise ValueError("Submission and expected IDs must not contain nulls")
@@ -32,7 +33,7 @@ def validate_submission(
     ):
         raise ValueError("Submission IDs must match expected IDs in order")
 
-    scores = submission["target"]
+    scores = submission[score_column]
     if (
         not pd.api.types.is_numeric_dtype(scores.dtype)
         or pd.api.types.is_bool_dtype(scores.dtype)
@@ -48,34 +49,44 @@ def validate_submission(
 def validate_spark_submission(
     submission: DataFrame,
     expected_ids: DataFrame,
+    id_column="id",
+    score_column="target",
 ) -> None:
     if not isinstance(submission, DataFrame):
         raise TypeError("Submission must be a Spark DataFrame")
     if not isinstance(expected_ids, DataFrame):
         raise TypeError("Expected IDs must be a Spark DataFrame")
-    if submission.columns != SUBMISSION_COLUMNS:
+    columns = [id_column, score_column]
+    if submission.columns != columns:
         raise ValueError(
-            f"Submission columns must be exactly {SUBMISSION_COLUMNS}")
-    if "id" not in expected_ids.columns:
-        raise ValueError("Expected IDs DataFrame must contain an 'id' column")
+            f"Submission columns must be exactly {columns}")
+    if id_column not in expected_ids.columns:
+        raise ValueError(
+            f"Expected IDs DataFrame must contain an '{id_column}' column")
     if (
-        submission.schema["id"].dataType
-        != expected_ids.schema["id"].dataType
+        submission.schema[id_column].dataType
+        != expected_ids.schema[id_column].dataType
     ):
         raise ValueError("Submission and expected ID types must match")
-    if not isinstance(submission.schema["target"].dataType, NumericType):
+    if not isinstance(submission.schema[score_column].dataType, NumericType):
         raise TypeError("Submission scores must be numeric")
 
-    ids = submission.select("id")
-    expected = expected_ids.select("id")
-    if ids.filter(F.col("id").isNull()).limit(1).count():
+    ids = submission.select(id_column)
+    expected = expected_ids.select(id_column)
+    if ids.filter(F.col(id_column).isNull()).limit(1).count():
         raise ValueError("Submission IDs must not contain nulls")
-    if expected.filter(F.col("id").isNull()).limit(1).count():
+    if expected.filter(F.col(id_column).isNull()).limit(1).count():
         raise ValueError("Expected IDs must not contain nulls")
-    if ids.groupBy("id").count().filter(F.col("count") > 1).limit(1).count():
+    if (
+        ids.groupBy(id_column)
+        .count()
+        .filter(F.col("count") > 1)
+        .limit(1)
+        .count()
+    ):
         raise ValueError("Submission IDs must be unique")
     if (
-        expected.groupBy("id")
+        expected.groupBy(id_column)
         .count()
         .filter(F.col("count") > 1)
         .limit(1)
@@ -83,9 +94,9 @@ def validate_spark_submission(
     ):
         raise ValueError("Expected IDs must be unique")
 
-    score = F.col("target").cast("double")
+    score = F.col(score_column).cast("double")
     invalid_scores = (
-        F.col("target").isNull()
+        F.col(score_column).isNull()
         | F.isnan(score)
         | (score < 0)
         | (score > 1)

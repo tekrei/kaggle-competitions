@@ -1,11 +1,19 @@
 import argparse
 from pathlib import Path
 
+from data import PSSDP_COMPETITION, SUPPORTED_COMPETITIONS
+
 
 def parse_script_args(description, default_folds=None, argv=None):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--output-dir", type=Path, default=Path("."))
     parser.add_argument("--seed", type=int, default=4242)
+    parser.add_argument(
+        "--competition",
+        choices=SUPPORTED_COMPETITIONS,
+        default=PSSDP_COMPETITION,
+        help="Kaggle competition to use",
+    )
     if default_folds is not None:
         parser.add_argument("--folds", type=int, default=default_folds)
 

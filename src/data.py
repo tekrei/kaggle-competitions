@@ -3,18 +3,34 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-COMPETITION = "porto-seguro-safe-driver-prediction"
+PSSDP_COMPETITION = "porto-seguro-safe-driver-prediction"
+SANTANDER_COMPETITION = "santander-customer-satisfaction"
+SUPPORTED_COMPETITIONS = (PSSDP_COMPETITION, SANTANDER_COMPETITION)
 INPUT_DIR = Path(__file__).resolve().parent.parent / "input"
 
 
-def get_data_dir():
+def competition_column_names(competition):
+    if competition == PSSDP_COMPETITION:
+        return "id", "target"
+    if competition == SANTANDER_COMPETITION:
+        return "ID", "TARGET"
+    raise ValueError(f"Unsupported competition: {competition}")
+
+
+def get_data_dir(competition=PSSDP_COMPETITION):
+    competition_column_names(competition)
     required_files = ("train.csv", "test.csv")
-    if all((INPUT_DIR / filename).is_file() for filename in required_files):
-        return INPUT_DIR
+    local_dir = (
+        INPUT_DIR
+        if competition == PSSDP_COMPETITION
+        else INPUT_DIR / competition
+    )
+    if all((local_dir / filename).is_file() for filename in required_files):
+        return local_dir
 
     import kagglehub
 
-    data_dir = Path(kagglehub.competition_download(COMPETITION))
+    data_dir = Path(kagglehub.competition_download(competition))
     missing_files = [filename for filename in required_files
                      if not (data_dir / filename).is_file()]
     if missing_files:
@@ -46,10 +62,22 @@ def change_datatype(df):
                 df[column] = df[column].astype(np.int64)
 
 
-def read_data():
-    data_dir = get_data_dir()
+def read_data(competition=PSSDP_COMPETITION):
+    id_column, target_column = competition_column_names(competition)
+    data_dir = get_data_dir(competition)
     train_df = pd.read_csv(data_dir / "train.csv", na_values="-1")
     change_datatype(train_df)
     test_df = pd.read_csv(data_dir / "test.csv", na_values="-1")
     change_datatype(test_df)
+
+    rename_columns = {
+        column: normalized
+        for column, normalized in (
+            (id_column, "id"),
+            (target_column, "target"),
+        )
+        if column != normalized
+    }
+    train_df = train_df.rename(columns=rename_columns)
+    test_df = test_df.rename(columns=rename_columns)
     return train_df, test_df
