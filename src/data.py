@@ -5,7 +5,14 @@ import pandas as pd
 
 PSSDP_COMPETITION = "porto-seguro-safe-driver-prediction"
 SANTANDER_COMPETITION = "santander-customer-satisfaction"
-SUPPORTED_COMPETITIONS = (PSSDP_COMPETITION, SANTANDER_COMPETITION)
+SANTANDER_TRANSACTION_COMPETITION = (
+    "santander-customer-transaction-prediction"
+)
+SUPPORTED_COMPETITIONS = (
+    PSSDP_COMPETITION,
+    SANTANDER_COMPETITION,
+    SANTANDER_TRANSACTION_COMPETITION,
+)
 INPUT_DIR = Path(__file__).resolve().parent.parent / "input"
 
 
@@ -14,6 +21,8 @@ def competition_column_names(competition):
         return "id", "target"
     if competition == SANTANDER_COMPETITION:
         return "ID", "TARGET"
+    if competition == SANTANDER_TRANSACTION_COMPETITION:
+        return "ID_code", "target"
     raise ValueError(f"Unsupported competition: {competition}")
 
 
@@ -40,12 +49,16 @@ def get_data_dir(competition=PSSDP_COMPETITION):
     return data_dir
 
 
-def change_datatype(df):
+def change_datatype(df, allow_float16=True):
     for column in df.columns:
         mx = df[column].max()
         mn = df[column].min()
         if pd.api.types.is_float_dtype(df[column].dtype):
-            if mn > np.finfo(np.float16).min and mx < np.finfo(np.float16).max:
+            if (
+                allow_float16
+                and mn > np.finfo(np.float16).min
+                and mx < np.finfo(np.float16).max
+            ):
                 df[column] = df[column].astype(np.float16)
             elif mn > np.finfo(np.float32).min and mx < np.finfo(np.float32).max:
                 df[column] = df[column].astype(np.float32)
@@ -65,10 +78,18 @@ def change_datatype(df):
 def read_data(competition=PSSDP_COMPETITION):
     id_column, target_column = competition_column_names(competition)
     data_dir = get_data_dir(competition)
-    train_df = pd.read_csv(data_dir / "train.csv", na_values="-1")
-    change_datatype(train_df)
-    test_df = pd.read_csv(data_dir / "test.csv", na_values="-1")
-    change_datatype(test_df)
+    read_csv_options = (
+        {}
+        if competition == SANTANDER_TRANSACTION_COMPETITION
+        else {"na_values": "-1"}
+    )
+    train_df = pd.read_csv(
+        data_dir / "train.csv", **read_csv_options)
+    allow_float16 = competition != SANTANDER_TRANSACTION_COMPETITION
+    change_datatype(train_df, allow_float16=allow_float16)
+    test_df = pd.read_csv(
+        data_dir / "test.csv", **read_csv_options)
+    change_datatype(test_df, allow_float16=allow_float16)
 
     rename_columns = {
         column: normalized

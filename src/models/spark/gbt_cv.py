@@ -1,5 +1,3 @@
-import numpy as np # linear algebra
-import pandas as pd # data processing, CSV file I/O (e.g. pd.read_csv)
 
 from pyspark.ml.classification import GBTClassifier
 from pyspark.ml.evaluation import BinaryClassificationEvaluator
@@ -36,7 +34,10 @@ def main(argv=None):
                   .withColumnRenamed(target_column, "target"))
     test_data = test_data.withColumnRenamed(id_column, "id")
 
-    print("loaded training (%d, %d) and testing (%d, %d)"%(train_data.count(), len(train_data.columns), test_data.count(), len(test_data.columns)))
+    print(
+        f"loaded training ({train_data.count()}, {len(train_data.columns)}) "
+        f"and testing ({test_data.count()}, {len(test_data.columns)})"
+    )
 
     # drop ps_calc_* columns
     ps_calc_columns = [
@@ -46,7 +47,11 @@ def main(argv=None):
     train_data = train_data.drop(*ps_calc_columns)
     test_data = test_data.drop(*ps_calc_columns)
 
-    print("after preprocessing training (%d, %d) and testing (%d, %d)"%(train_data.count(), len(train_data.columns), test_data.count(), len(test_data.columns)))
+    print(
+        "after preprocessing training "
+        f"({train_data.count()}, {len(train_data.columns)}) "
+        f"and testing ({test_data.count()}, {len(test_data.columns)})"
+    )
 
 
     ignore = ['id', 'target']
@@ -79,13 +84,13 @@ def main(argv=None):
 
     model = crossval.fit(train_data)
 
-    print("trained GBT classifier:%s" % model)
+    print(f"trained GBT classifier:{model}")
 
     # display CV score
     auc_roc = model.avgMetrics[0]
-    print("AUC ROC = %g" % auc_roc)
+    print(f"AUC ROC = {auc_roc:g}")
     gini = (2 * auc_roc - 1)
-    print("GINI ~=%g" % gini)
+    print(f"GINI ~={gini:g}")
 
 
     # prepare submission
@@ -95,7 +100,7 @@ def main(argv=None):
     print("predicted testing data")
 
     # extract ids from test data
-    ids = test_data.select("id").rdd.map(lambda x: int(x[0]))
+    ids = test_data.select("id").rdd.map(lambda x: x[0])
 
     # we should provide probability of 2nd class
     targets = predictions.select("probability").rdd.map(
@@ -103,7 +108,8 @@ def main(argv=None):
 
     # create data frame consists of id and probabilities
     submission = spark.createDataFrame(ids.zip(targets), StructType([StructField(
-        "id", IntegerType(), True), StructField("target", DoubleType(), True)]))
+        "id", test_data.schema["id"].dataType, True),
+        StructField("target", DoubleType(), True)]))
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{auc_roc}-{gini}.csv'

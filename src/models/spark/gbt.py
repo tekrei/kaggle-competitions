@@ -1,6 +1,5 @@
 import time
 
-import pandas as pd
 from pyspark.ml.classification import GBTClassifier
 from pyspark.ml.evaluation import BinaryClassificationEvaluator
 from pyspark.ml.feature import VectorAssembler
@@ -54,13 +53,13 @@ def main(argv=None):
 
     model = gbt.fit(train_data)
 
-    print("trained GBT classifier:%s" % model)
+    print(f"trained GBT classifier:{model}")
 
     # Select (prediction, true label) and compute test error
     auc_roc = evaluator.evaluate(model.transform(valid_data))
-    print("AUC ROC = %g" % auc_roc)
+    print(f"AUC ROC = {auc_roc:g}")
     gini = (2 * auc_roc - 1)
-    print("GINI ~=%g" % gini)
+    print(f"GINI ~={gini:g}")
 
     # prepare submission
     test_data = spark.read.csv(
@@ -74,14 +73,15 @@ def main(argv=None):
     print("predicted testing data")
 
     # extract ids from test data
-    ids = test_data.select("id").rdd.map(lambda x: int(x[0]))
+    ids = test_data.select("id").rdd.map(lambda x: x[0])
 
     # we should provide probability of 2nd class
     targets = predictions.select("probability").rdd.map(lambda x: float(x[0][1]))
 
     # create data frame consists of id and probabilities
     submission = spark.createDataFrame(ids.zip(targets), StructType([StructField(
-        "id", IntegerType(), True), StructField("target", FloatType(), True)]))
+        "id", test_data.schema["id"].dataType, True),
+        StructField("target", FloatType(), True)]))
 
     # store results after coalescing
     output_path = args.output_dir / f'{iteration}-{gini}-{time.time()}.csv'

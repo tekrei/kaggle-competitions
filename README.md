@@ -2,10 +2,11 @@
 
 This repository contains shared model scripts for:
 
-- [Porto Seguro’s Safe Driver Prediction](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/)
-- [Santander Customer Satisfaction](https://www.kaggle.com/c/santander-customer-satisfaction/)
+- **[Porto Seguro’s Safe Driver Prediction](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/)** — Predicts the probability of an auto insurance claim. It is the repository’s original benchmark and uses normalized Gini, the metric shared by the original modeling workflow.
+- **[Santander Customer Satisfaction](https://www.kaggle.com/c/santander-customer-satisfaction/)** — Predicts whether a customer is satisfied. It was added as a second binary-classification dataset that can use the same normalized-Gini workflow.
+- **[Santander Customer Transaction Prediction](https://www.kaggle.com/competitions/santander-customer-transaction-prediction/)** — Predicts whether a customer will make a transaction from 200 anonymized numeric features. It was selected to test the shared AUC/Gini models on a dense feature set without Porto-specific categorical columns.
 
-The scripts use XGBoost, LightGBM, Apache Spark MLlib, and a stacked ensemble. Competition data is normalized to the common `id` and `target` columns; generated submissions use the column names expected by the selected competition. Porto-specific feature filtering is applied only to columns that are present.
+The scripts use [XGBoost](src/models/xgb/), [LightGBM](src/models/lightgbm/), [Apache Spark MLlib](src/models/spark/), and a [stacked ensemble](src/models/stacked.py). Competition data is normalized to the common `id` and `target` columns; generated submissions use the column names expected by the selected competition. Porto-specific feature filtering is applied only to columns that are present.
 
 Implementation modules are grouped under `src/models/xgb/`, `src/models/lightgbm/`, and `src/models/spark/`.
 
@@ -19,7 +20,7 @@ KaggleHub requires authentication and access to each competition. Generate an AP
 uv run python -c "import kagglehub; kagglehub.login()"
 ```
 
-You must also accept the rules for the [Porto Seguro data](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data) or [Santander data](https://www.kaggle.com/c/santander-customer-satisfaction/data). Never commit the token.
+You must also accept the rules for the [Porto Seguro data](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data), [Santander Customer Satisfaction data](https://www.kaggle.com/c/santander-customer-satisfaction/data), or [Santander Customer Transaction Prediction data](https://www.kaggle.com/competitions/santander-customer-transaction-prediction/data). Never commit the token.
 
 To download Santander data explicitly from the terminal:
 
@@ -27,13 +28,21 @@ To download Santander data explicitly from the terminal:
 uv run python -c "import kagglehub; print(kagglehub.competition_download('santander-customer-satisfaction'))"
 ```
 
+For Santander Customer Transaction Prediction:
+
+```bash
+uv run python -c "import kagglehub; print(kagglehub.competition_download('santander-customer-transaction-prediction'))"
+```
+
 ## Running a script
 
-Porto Seguro is the default. Select Santander with `--competition`; all scripts accept `--output-dir`, `--seed`, and `--competition`. Cross-validation scripts also accept `--folds`.
+Porto Seguro is the default. Select another competition with `--competition`; all scripts accept `--output-dir`, `--seed`, and `--competition`. Cross-validation scripts also accept `--folds`.
 
 ```bash
 uv run --project . --directory src python -m models.lightgbm.stratified --competition santander-customer-satisfaction --folds 4 --seed 123 --output-dir ../outputs/santander
 ```
+
+For Santander Customer Transaction Prediction, pass `--competition santander-customer-transaction-prediction` and use an output directory such as `../outputs/santander-transaction`.
 
 Other model entry points are `models.xgb.stratified`, `models.xgb.cv`, `models.xgb.gridsearch`, `models.xgb.importance`, `models.xgb.reg_alpha_gridsearch`, `models.spark.gbt`, `models.spark.gbt_cv`, and `models.stacked`; replace the module name after `-m` in the command above. `models.xgb.importance` uses Graphviz to render a decision tree; the Dev Container installs the Graphviz system package.
 

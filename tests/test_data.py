@@ -73,6 +73,41 @@ class GetDataDirTests(unittest.TestCase):
             self.assertListEqual(test_df.columns.tolist(), ["id", "var3"])
             self.assertListEqual(train_df["target"].tolist(), [0, 1])
 
+    def test_reads_santander_transaction_data_and_preserves_negative_values(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            download = Mock(return_value=str(data_dir))
+            kagglehub = Mock(competition_download=download)
+            train = pd.DataFrame({
+                "ID_code": ["train_0", "train_1"],
+                "var_0": [-1.0, 0.123456789],
+                "target": [0, 1],
+            })
+            test = pd.DataFrame({
+                "ID_code": ["test_0"],
+                "var_0": [-1.0],
+            })
+            train.to_csv(data_dir / "train.csv", index=False)
+            test.to_csv(data_dir / "test.csv", index=False)
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                train_df, test_df = data.read_data(
+                    data.SANTANDER_TRANSACTION_COMPETITION)
+
+            download.assert_called_once_with(
+                data.SANTANDER_TRANSACTION_COMPETITION)
+            self.assertListEqual(
+                train_df["id"].tolist(), ["train_0", "train_1"])
+            self.assertListEqual(test_df["id"].tolist(), ["test_0"])
+            self.assertEqual(train_df.loc[0, "var_0"], -1)
+            self.assertEqual(test_df.loc[0, "var_0"], -1)
+            self.assertAlmostEqual(
+                train_df.loc[1, "var_0"], 0.123456789, places=7)
+            self.assertListEqual(train_df["target"].tolist(), [0, 1])
+
     def test_reports_missing_files_from_download(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             data_dir = Path(temp_dir)
