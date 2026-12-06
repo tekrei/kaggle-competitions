@@ -2,7 +2,7 @@ import matplotlib.pylab as plt
 import numpy as np
 import pandas as pd
 from seaborn import heatmap
-from sklearn.metrics import make_scorer
+from sklearn.metrics import make_scorer, roc_auc_score
 
 from data import get_data_dir
 
@@ -31,58 +31,29 @@ def change_datatype(df):
                 df[column] = df[column].astype(np.int64)
     # print("Size: %d" % df.memory_usage(deep=True).sum())
 
-# Define the gini metric - from https://www.kaggle.com/c/ClaimPredictionChallenge/discussion/703#5897
-
-
-
-
-#Remove redundant calls
-def ginic(actual, pred):
-    actual = np.asarray(actual) #In case, someone passes Series or list
-    n = len(actual)
-    a_s = actual[np.argsort(pred)]
-    a_c = a_s.cumsum()
-    giniSum = a_c.sum() / a_s.sum() - (n + 1) / 2.0
-    return giniSum / n
-
-def gini_normalizedc(a, p):
-    if p.ndim == 2:#Required for sklearn wrapper
-        p = p[:,1] #If proba array contains proba for both 0 and 1 classes, just pick class 1
-    return ginic(a, p) / ginic(a, a)
-
-
-def gini(actual, pred, cmpcol=0, sortcol=1):
-    assert(len(actual) == len(pred))
-    all = np.asarray(
-        np.c_[actual, pred, np.arange(len(actual))], dtype=float)
-    all = all[np.lexsort((all[:, 2], -1 * all[:, 1]))]
-    totalLosses = all[:, 0].sum()
-    giniSum = all[:, 0].cumsum().sum() / totalLosses
-
-    giniSum -= (len(actual) + 1) / 2.
-    return giniSum / len(actual)
-
-
-def gini_normalized(a, p):
-    return gini(a, p) / gini(a, a)
+def gini_normalized(actual, pred):
+    actual = np.asarray(actual)
+    pred = np.asarray(pred)
+    if pred.ndim == 2:
+        if pred.shape[1] != 2:
+            raise ValueError("Expected binary class probabilities with two columns")
+        pred = pred[:, 1]
+    if actual.ndim != 1 or pred.ndim != 1:
+        raise ValueError("Expected one-dimensional labels and predictions")
+    if len(actual) != len(pred):
+        raise ValueError("Labels and predictions must have the same length")
+    return 2 * roc_auc_score(actual, pred) - 1
 
 
 def gini_xgb(preds, dtrain):
-    # Create an XGBoost-compatible metric from Gini
-    labels = dtrain.get_label()
-    # gini_score = gini_normalized(labels, preds)
-    gini_score = gini_normalizedc(labels, preds)
-    return [('gini', gini_score)]
+    return [('gini', gini_normalized(dtrain.get_label(), preds))]
 
 def gini_lgb(preds, dtrain):
-    # Create an XGBoost-compatible metric from Gini
-    labels = dtrain.get_label()
-    # gini_score = gini_normalized(labels, preds)
-    gini_score = gini_normalizedc(labels, preds)
-    return [('gini', gini_score, True)]
+    return [('gini', gini_normalized(dtrain.get_label(), preds), True)]
 
 
-gini_scorer = make_scorer(gini_normalized, greater_is_better=True)
+gini_scorer = make_scorer(
+    gini_normalized, greater_is_better=True, response_method='predict_proba')
 
 
 def plot_heatmap(corr):

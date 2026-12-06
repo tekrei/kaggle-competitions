@@ -1,13 +1,12 @@
 import matplotlib.pylab as plt
-import numpy as np
 import pandas as pd
 import xgboost as xgb
-from sklearn import metrics
 from sklearn.model_selection import GridSearchCV, train_test_split
 from xgboost.sklearn import XGBClassifier
 import gc
 
 from data import get_data_dir
+from utility import gini_xgb
 
 
 def multiple_run(model, dtrain, predictors, cv_folds=4, early_stopping_rounds=100):
@@ -58,30 +57,6 @@ def single_run(params, x_train, y_train, d_test):
     submission['id'] = id_test
     submission['target'] = p_test
     submission.to_csv('submission.csv', index=False)
-
-
-# Define the gini metric - from https://www.kaggle.com/c/ClaimPredictionChallenge/discussion/703#5897
-def gini(actual, pred, cmpcol=0, sortcol=1):
-    assert(len(actual) == len(pred))
-    all = np.asarray(
-        np.c_[actual, pred, np.arange(len(actual))], dtype=float)
-    all = all[np.lexsort((all[:, 2], -1 * all[:, 1]))]
-    totalLosses = all[:, 0].sum()
-    giniSum = all[:, 0].cumsum().sum() / totalLosses
-
-    giniSum -= (len(actual) + 1) / 2.
-    return giniSum / len(actual)
-
-
-def gini_normalized(a, p):
-    return gini(a, p) / gini(a, a)
-
-
-def gini_xgb(preds, dtrain):
-    # Create an XGBoost-compatible metric from Gini
-    labels = dtrain.get_label()
-    gini_score = gini_normalized(labels, preds)
-    return [('gini', gini_score)]
 
 
 def grid_search(model, df_train, predictors):

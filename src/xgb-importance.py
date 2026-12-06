@@ -10,8 +10,8 @@ from xgboost import XGBClassifier, plot_importance, plot_tree
 
 # importance analysis with XGBoost
 
-from utility import (change_datatype, get_aligned_dummies, gini, gini_xgb,
-                     plot_corr, read_data)
+from utility import (change_datatype, get_aligned_dummies, gini_xgb, plot_corr,
+                     read_data)
 
 df_train, df_test = read_data()
 

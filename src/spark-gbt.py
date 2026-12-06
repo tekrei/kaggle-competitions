@@ -46,7 +46,7 @@ print("trained GBT classifier:%s" % model)
 # Select (prediction, true label) and compute test error
 auc_roc = evaluator.evaluate(model.transform(valid_data))
 print("AUC ROC = %g" % auc_roc)
-gini = (1 - 2 * auc_roc)
+gini = (2 * auc_roc - 1)
 print("GINI ~=%g" % gini)
 
 # prepare submission
