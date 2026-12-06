@@ -54,7 +54,7 @@ def main(argv=None):
     skf = StratifiedKFold(
         n_splits=kfold, shuffle=True, random_state=args.seed)
     for i, (train_index, test_index) in enumerate(skf.split(X, y)):
-        print('fold %d of %d' % (i + 1, kfold))
+        print(f"fold {i + 1} of {kfold}")
         # prepare training data
         X_train, X_valid = X[train_index], X[test_index]
         y_train, y_valid = y[train_index], y[test_index]

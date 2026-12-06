@@ -3,13 +3,11 @@ from operator import itemgetter
 
 import matplotlib.pylab as plt
 from pandas import DataFrame
-from sklearn.feature_selection import SelectFromModel
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier, plot_importance, plot_tree
 
 # importance analysis with XGBoost
-
 from cli import parse_script_args
 from data import read_data
 from plotting import plot_corr
@@ -28,15 +26,15 @@ def main(argv=None):
         for predictor in [
             x for x in df_train.columns if x not in ['target', 'id']
         ]:
-            file.write("%s\n-------------------------\n" % predictor)
+            file.write(f"{predictor}\n-------------------------\n")
             file.write(
-                "Training Data (%d):\n%s\n"
-                % (df_train[predictor].nunique(),
-                   df_train[predictor].describe()))
+                f"Training Data ({df_train[predictor].nunique()}):\n"
+                f"{df_train[predictor].describe()}\n"
+            )
             file.write(
-                "Testing Data (%d):\n%s\n"
-                % (df_test[predictor].nunique(),
-                   df_test[predictor].describe()))
+                f"Testing Data ({df_test[predictor].nunique()}):\n"
+                f"{df_test[predictor].describe()}\n"
+            )
             if set(df_train[predictor].unique()) == set(
                     df_test[predictor].unique()):
                 file.write(
@@ -44,10 +42,10 @@ def main(argv=None):
                     "unique values are equal\n")
             if df_train[predictor].nunique() < 10:
                 file.write(
-                    "Training Values: %s\n" % df_train[predictor].unique())
+                    f"Training Values: {df_train[predictor].unique()}\n")
             if df_test[predictor].nunique() < 10:
                 file.write(
-                    "Testing Values: %s\n" % df_test[predictor].unique())
+                    f"Testing Values: {df_test[predictor].unique()}\n")
             file.write("-------------------------\n")
 
     # drop ps_calc_ columns
@@ -102,16 +100,16 @@ def main(argv=None):
 
     # make predictions for test data and evaluate
     y_pred = model.predict_proba(X_test)[:, 1]
-    print("AUC: %.5f" % roc_auc_score(y_test, y_pred))
+    print(f"AUC: {roc_auc_score(y_test, y_pred):.5f}")
 
 
     # plot feature importances
-    fig, ax = plt.subplots(figsize=(20, 20))
+    _fig, ax = plt.subplots(figsize=(20, 20))
     plot_importance(model, ax=ax)
     plt.savefig(args.output_dir / "importance.pdf")
 
     # plot tree
-    fig, ax = plt.subplots(figsize=(40, 40))
+    _fig, ax = plt.subplots(figsize=(40, 40))
     plot_tree(model, ax=ax)
     plt.savefig(args.output_dir / "tree.pdf")
 
@@ -120,20 +118,6 @@ def main(argv=None):
 
     DataFrame.from_dict(thresholds, orient="index").to_csv(
         args.output_dir / "features.csv")
-    # Fit model using each importance as a threshold
-    # for feature, threshold in thresholds.items():
-    #     # select features using threshold
-    #     selection = SelectFromModel(model, threshold=threshold, prefit=True)
-    #     select_X_train = selection.transform(X_train)
-    #     # train model
-    #     selection_model = XGBClassifier(**params)
-    #     selection_model.fit(select_X_train, y_train)
-    #     # eval model
-    #     select_X_test = selection.transform(X_test)
-    #     y_pred = selection_model.predict(select_X_test)
-    #     accuracy = accuracy_score(y_test, [round(value) for value in y_pred])
-    #     print("Threshold=%.3f, n=%d, Accuracy: %.3f" %
-    #           (threshold, select_X_train.shape[1], accuracy))
 
 if __name__ == "__main__":
     main()

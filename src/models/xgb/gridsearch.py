@@ -1,6 +1,6 @@
 import pandas as pd
-from xgboost.sklearn import XGBClassifier
 from sklearn.model_selection import GridSearchCV
+from xgboost.sklearn import XGBClassifier
 
 from cli import parse_script_args
 from data import read_data
@@ -23,8 +23,8 @@ def grid_search(model, x_train, y_train, cv_folds=4):
                                cv=cv_folds, verbose=3, n_jobs=4,
                                scoring=gini_scorer)
     grid_search.fit(x_train, y_train)
-    print("%s" % grid_search.cv_results_)
-    print("%s, %s" % (grid_search.best_params_, grid_search.best_score_))
+    print(grid_search.cv_results_)
+    print(f"{grid_search.best_params_}, {grid_search.best_score_}")
     return grid_search
 
 
