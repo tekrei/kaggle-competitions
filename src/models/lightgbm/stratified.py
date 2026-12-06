@@ -31,8 +31,12 @@ def main(argv=None):
     }
 
 
-    # Read in our input data
+    print(f"Loading {args.competition} data...", flush=True)
     df_train, df_test = read_data(args.competition)
+    print(
+        f"Loaded training {df_train.shape} and testing {df_test.shape}.",
+        flush=True,
+    )
 
     df_train, df_test = preprocess(df_train, df_test)
 
@@ -50,7 +54,7 @@ def main(argv=None):
     skf = StratifiedKFold(
         n_splits=kfold, shuffle=True, random_state=args.seed)
     for i, (train_index, test_index) in enumerate(skf.split(X, y)):
-        print(f"fold {i + 1} of {kfold}")
+        print(f"fold {i + 1} of {kfold}", flush=True)
         # prepare training data
         X_train, X_valid = X[train_index], X[test_index]
         y_train, y_valid = y[train_index], y[test_index]
@@ -84,8 +88,9 @@ def main(argv=None):
         id_column=id_column,
         score_column=target_column,
     )
-    submission.to_csv(
-        args.output_dir / f'stratified-{kfold}fold-lgb.csv', index=False)
+    output_path = args.output_dir / f'stratified-{kfold}fold-lgb.csv'
+    submission.to_csv(output_path, index=False)
+    print(f"Saved submission to {output_path}", flush=True)
 
 if __name__ == "__main__":
     main()
