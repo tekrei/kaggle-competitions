@@ -3,8 +3,11 @@ import gc
 import lightgbm as lgb
 from sklearn.model_selection import StratifiedKFold
 
+from cli import parse_script_args
+from data import read_data
+from metrics import gini_lgb
+from preprocessing import preprocess
 from submission import validate_submission
-from utility import gini_lgb, parse_script_args, preprocess, read_data
 
 # LightGBM params
 

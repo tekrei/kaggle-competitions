@@ -10,8 +10,10 @@ from xgboost import XGBClassifier, plot_importance, plot_tree
 
 # importance analysis with XGBoost
 
-from utility import (get_aligned_dummies, parse_script_args, plot_corr,
-                     read_data)
+from cli import parse_script_args
+from data import read_data
+from plotting import plot_corr
+from preprocessing import get_aligned_dummies
 
 
 def main(argv=None):

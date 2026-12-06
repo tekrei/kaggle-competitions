@@ -11,7 +11,7 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-metrics = importlib.import_module("utility")
+metrics = importlib.import_module("metrics")
 
 
 class TrainingApiSmokeTests(unittest.TestCase):

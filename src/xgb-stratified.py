@@ -3,8 +3,11 @@ import gc
 import xgboost as xgb
 from sklearn.model_selection import StratifiedKFold
 
+from cli import parse_script_args
+from data import read_data
+from metrics import gini_xgb
+from preprocessing import preprocess
 from submission import validate_submission
-from utility import gini_xgb, parse_script_args, preprocess, read_data
 
 # Read in our input data
 

@@ -2,7 +2,9 @@ import pandas as pd
 from xgboost.sklearn import XGBClassifier
 from sklearn.model_selection import GridSearchCV
 
-from utility import gini_scorer, parse_script_args, read_data
+from cli import parse_script_args
+from data import read_data
+from metrics import gini_scorer
 
 # grid search example using XGBoost
 

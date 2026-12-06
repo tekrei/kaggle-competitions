@@ -13,7 +13,6 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 data = importlib.import_module("data")
-utility = importlib.import_module("utility")
 
 
 class GetDataDirTests(unittest.TestCase):
@@ -60,8 +59,8 @@ class GetDataDirTests(unittest.TestCase):
                 data.get_data_dir()
 
     def test_reads_synthetic_csv_fixtures(self):
-        with patch.object(utility, "get_data_dir", return_value=FIXTURES_DIR):
-            train, test = utility.read_data()
+        with patch.object(data, "get_data_dir", return_value=FIXTURES_DIR):
+            train, test = data.read_data()
 
         self.assertEqual(len(train), 3)
         self.assertEqual(len(test), 2)

@@ -9,8 +9,8 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from data import get_data_dir
+from cli import parse_script_args
 from submission import validate_spark_submission
-from utility import parse_script_args
 
 # A simple Apache Spark MLLib GBTClassifier with CrossValidation example
 

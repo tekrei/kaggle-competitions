@@ -4,8 +4,8 @@ import pandas as pd
 from sklearn.model_selection import GridSearchCV
 from xgboost.sklearn import XGBClassifier
 
+from cli import parse_script_args
 from data import get_data_dir
-from utility import parse_script_args
 
 
 def grid_search(model, df_train, predictors, cv_folds=4):

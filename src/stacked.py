@@ -13,8 +13,10 @@ from sklearn.linear_model import SGDClassifier
 from xgboost import XGBClassifier
 
 from ensemble import Ensemble
+from cli import parse_script_args
+from data import read_data
+from preprocessing import preprocess
 from submission import validate_submission
-from utility import parse_script_args, read_data, preprocess
 
 
 def main(argv=None):

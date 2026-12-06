@@ -1,8 +1,11 @@
-import xgboost as xgb
 import gc
 
+import xgboost as xgb
+
+from cli import parse_script_args
+from data import read_data
+from metrics import gini_xgb
 from submission import validate_submission
-from utility import gini_xgb, parse_script_args, read_data
 
 # Read in our input data
 

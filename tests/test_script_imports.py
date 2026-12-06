@@ -11,8 +11,8 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+import cli
 import data
-import utility
 
 SCRIPT_NAMES = (
     "lgb-stratified.py",
@@ -72,7 +72,7 @@ class ScriptImportTests(unittest.TestCase):
 
     def test_common_cli_options_are_parsed(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            args = utility.parse_script_args(
+            args = cli.parse_script_args(
                 "test",
                 default_folds=3,
                 argv=[
