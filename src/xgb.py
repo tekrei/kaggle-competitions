@@ -6,7 +6,7 @@ from xgboost.sklearn import XGBClassifier
 import gc
 
 from data import get_data_dir
-from utility import gini_xgb
+from utility import gini_xgb, parse_script_args
 
 
 def multiple_run(model, dtrain, predictors, cv_folds=4, early_stopping_rounds=100):
@@ -59,7 +59,7 @@ def single_run(params, x_train, y_train, d_test):
     submission.to_csv('submission.csv', index=False)
 
 
-def grid_search(model, df_train, predictors):
+def grid_search(model, df_train, predictors, cv_folds=4):
     print("running grid search for parameters")
     # Grid seach on subsample and max_features
     parameters_grid = {
@@ -73,7 +73,7 @@ def grid_search(model, df_train, predictors):
     }
 
     grid_search = GridSearchCV(
-        estimator=model, param_grid=parameters_grid, cv=4, verbose=2)
+        estimator=model, param_grid=parameters_grid, cv=cv_folds, verbose=2)
     grid_search.fit(df_train[predictors], df_train['target'])
     print("%s" % grid_search.cv_results_)
     print("%s, %s" % (grid_search.best_params_, grid_search.best_score_))
@@ -81,53 +81,64 @@ def grid_search(model, df_train, predictors):
 
 
 # Read in our input data
-data_dir = get_data_dir()
-train_df = pd.read_csv(data_dir / 'train.csv', na_values="-1")
-test_df = pd.read_csv(data_dir / 'test.csv', na_values="-1")
 
-train_df.corr().to_csv("train_corr.csv")
-test_df.corr().to_csv("test_corr.csv")
+def main(argv=None):
+    args = parse_script_args(
+        "Run the XGBoost grid search.",
+        default_folds=4,
+        argv=argv,
+    )
+    data_dir = get_data_dir()
+    train_df = pd.read_csv(data_dir / 'train.csv', na_values="-1")
+    test_df = pd.read_csv(data_dir / 'test.csv', na_values="-1")
 
-# train_df = train_df.fillna(train_df.mean())
-# test_df = test_df.fillna(test_df.mean())
+    train_df.corr().to_csv(args.output_dir / "train_corr.csv")
+    test_df.corr().to_csv(args.output_dir / "test_corr.csv")
 
-y_train = train_df['target'].values
+    # train_df = train_df.fillna(train_df.mean())
+    # test_df = test_df.fillna(test_df.mean())
 
-x_train = train_df.drop(['target', 'id'], axis=1)
-x_test = test_df.drop(['id'], axis=1)
+    y_train = train_df['target'].values
 
-# drop ps_calc_ columns
-col_to_drop = train_df.columns[train_df.columns.str.startswith('ps_calc_')]
-train_df = train_df.drop(col_to_drop, axis=1)
-test_df = test_df.drop(col_to_drop, axis=1)
-# drop ps_ind_11_bin, ps_ind_13_bin, and ps_ind_12_bin
-train_df = train_df.drop(['ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin'], axis=1)
-test_df = test_df.drop(['ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin'], axis=1)
+    x_train = train_df.drop(['target', 'id'], axis=1)
+    x_test = test_df.drop(['id'], axis=1)
 
-# Take a random 20% of the dataset as validation data
-x_train, x_valid, y_train, y_valid = train_test_split(x_train, y_train, test_size=0.3, random_state=1981)
+    # drop ps_calc_ columns
+    col_to_drop = train_df.columns[train_df.columns.str.startswith('ps_calc_')]
+    train_df = train_df.drop(col_to_drop, axis=1)
+    test_df = test_df.drop(col_to_drop, axis=1)
+    # drop ps_ind_11_bin, ps_ind_13_bin, and ps_ind_12_bin
+    train_df = train_df.drop(['ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin'], axis=1)
+    test_df = test_df.drop(['ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin'], axis=1)
 
-gc.collect()
-print("loaded data")
+    # Take a random 20% of the dataset as validation data
+    x_train, x_valid, y_train, y_valid = train_test_split(
+        x_train, y_train, test_size=0.3, random_state=args.seed)
 
-parameters = {
-    'learning_rate': 0.02,
-    'max_depth': 4,
-    'min_child_weight': 1,
-    'subsample': 0.9,
-    'colsample_bytree': 0.9,
-    'objective': 'binary:logistic',
-    'scale_pos_weight': 1,
-    'random_state': 1987,
-    'silent': True,
-}
+    gc.collect()
+    print("loaded data")
 
-model = XGBClassifier()
-model.set_params(**parameters)
+    parameters = {
+        'learning_rate': 0.02,
+        'max_depth': 4,
+        'min_child_weight': 1,
+        'subsample': 0.9,
+        'colsample_bytree': 0.9,
+        'objective': 'binary:logistic',
+        'scale_pos_weight': 1,
+        'random_state': args.seed,
+        'silent': True,
+    }
 
-# single_run(parameters, d_train, d_valid, d_test)
+    model = XGBClassifier()
+    model.set_params(**parameters)
 
-predictors = [x for x in train_df.columns if x not in ['target', 'id']]
+    # single_run(parameters, d_train, d_valid, d_test)
 
-# multiple_run(model, train_df, predictors)
-grid_search(model, train_df, predictors)
+    predictors = [x for x in train_df.columns if x not in ['target', 'id']]
+
+    # multiple_run(model, train_df, predictors)
+    grid_search(model, train_df, predictors, cv_folds=args.folds)
+
+if __name__ == "__main__":
+    main()

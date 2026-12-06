@@ -1,11 +1,12 @@
+import pandas as pd
 from xgboost.sklearn import XGBClassifier
 from sklearn.model_selection import GridSearchCV
 
-from utility import gini_scorer, read_data
+from utility import gini_scorer, parse_script_args, read_data
 
 # grid search example using XGBoost
 
-def grid_search(model, x_train, y_train):
+def grid_search(model, x_train, y_train, cv_folds=4):
     print("running grid search for parameters")
     parameters_grid = {
         'max_depth': [4, 5, 6],
@@ -16,7 +17,8 @@ def grid_search(model, x_train, y_train):
     }
 
     grid_search = GridSearchCV(estimator=model, param_grid=parameters_grid,
-                               cv=4, verbose=3, n_jobs=4, scoring=gini_scorer)
+                               cv=cv_folds, verbose=3, n_jobs=4,
+                               scoring=gini_scorer)
     grid_search.fit(x_train, y_train)
     print("%s" % grid_search.cv_results_)
     print("%s, %s" % (grid_search.best_params_, grid_search.best_score_))
@@ -24,25 +26,39 @@ def grid_search(model, x_train, y_train):
 
 
 # Read in our input data
-df_train, df_test = read_data()
 
-# drop ps_calc_ columns
-col_to_drop = df_train.columns[df_train.columns.str.startswith('ps_calc_')]
-df_train = df_train.drop(col_to_drop, axis=1)
-df_test = df_test.drop(col_to_drop, axis=1)
-# columns with very skewed data ['ps_ind_10_bin','ps_ind_11_bin','ps_ind_12_bin','ps_ind_13_bin'].
-# columns with outliers ['ps_ind_14', 'ps_car_10_cat']
-# drop low covariance columns
-drop_set = ['ps_ind_10_bin', 'ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin', 'ps_ind_14',
-            'ps_ind_18_bin', 'ps_car_10_cat', 'ps_car_11_cat']
+def main(argv=None):
+    args = parse_script_args(
+        "Search XGBoost hyperparameters.",
+        default_folds=4,
+        argv=argv,
+    )
+    df_train, df_test = read_data()
 
-df_train = df_train.drop(drop_set, axis=1)
-df_test = df_test.drop(drop_set, axis=1)
+    # drop ps_calc_ columns
+    col_to_drop = df_train.columns[df_train.columns.str.startswith('ps_calc_')]
+    df_train = df_train.drop(col_to_drop, axis=1)
+    df_test = df_test.drop(col_to_drop, axis=1)
+    # columns with very skewed data ['ps_ind_10_bin','ps_ind_11_bin','ps_ind_12_bin','ps_ind_13_bin'].
+    # columns with outliers ['ps_ind_14', 'ps_car_10_cat']
+    # drop low covariance columns
+    drop_set = ['ps_ind_10_bin', 'ps_ind_11_bin', 'ps_ind_12_bin', 'ps_ind_13_bin', 'ps_ind_14',
+                'ps_ind_18_bin', 'ps_car_10_cat', 'ps_car_11_cat']
+
+    df_train = df_train.drop(drop_set, axis=1)
+    df_test = df_test.drop(drop_set, axis=1)
 
 
-model = XGBClassifier(learning_rate=0.1, max_depth=4, n_estimators=100,
-                      subsample=0.8, colsample_bytree=0.8,
-                      objective='binary:logistic', random_state=1981)
-print("created model")
+    model = XGBClassifier(learning_rate=0.1, max_depth=4, n_estimators=100,
+                          subsample=0.8, colsample_bytree=0.8,
+                          objective='binary:logistic',
+                          random_state=args.seed)
+    print("created model")
 
-grid_search(model, df_train, df_train['target'].values)
+    search = grid_search(
+        model, df_train, df_train['target'].values, cv_folds=args.folds)
+    pd.DataFrame(search.cv_results_).to_csv(
+        args.output_dir / "grid-search.csv", index=False)
+
+if __name__ == "__main__":
+    main()

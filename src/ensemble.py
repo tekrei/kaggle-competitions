@@ -6,10 +6,14 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 
 class Ensemble(object):
-    def __init__(self, n_splits, base_models, stacker=LogisticRegression()):
+    def __init__(
+        self, n_splits, base_models, stacker=LogisticRegression(),
+        random_state=4242,
+    ):
         self.n_splits = n_splits
         self.base_models = base_models
         self.stacker = stacker
+        self.random_state = random_state
 
     def fit_predict(self, X, y, T):
         X = np.array(X)
@@ -17,7 +21,10 @@ class Ensemble(object):
         T = np.array(T)
 
         folds = list(StratifiedKFold(
-            n_splits=self.n_splits, shuffle=True).split(X, y))
+            n_splits=self.n_splits,
+            shuffle=True,
+            random_state=self.random_state,
+        ).split(X, y))
 
         S_train = np.zeros((X.shape[0], len(self.base_models)))
         S_test = np.zeros((T.shape[0], len(self.base_models)))

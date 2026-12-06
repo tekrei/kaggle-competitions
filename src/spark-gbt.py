@@ -8,69 +8,81 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from data import get_data_dir
-
-spark = SparkSession.builder.appName("Spark for PSSDP").getOrCreate()
-
-spark.sparkContext.setCheckpointDir('checkpoint/')
-
-data_dir = get_data_dir()
-train_data = spark.read.csv(
-    str(data_dir / 'train.csv'), header="true", inferSchema="true")
+from utility import parse_script_args
 
 
-train_data = train_data.na.fill(-1)
+def main(argv=None):
+    args = parse_script_args(
+        "Train a Spark Gradient-Boosted Tree model.",
+        argv=argv,
+    )
+    spark = SparkSession.builder.appName("Spark for PSSDP").getOrCreate()
 
-print("loaded training data")
+    spark.sparkContext.setCheckpointDir('checkpoint/')
 
-ignore = ['id', 'target']
-assembler = VectorAssembler(
-    inputCols=[x for x in train_data.columns if x not in ignore],
-    outputCol='features')
+    data_dir = get_data_dir()
+    train_data = spark.read.csv(
+        str(data_dir / 'train.csv'), header="true", inferSchema="true")
 
-train_data = (assembler.transform(train_data).select("target", "features"))
 
-print("assembled features")
+    train_data = train_data.na.fill(-1)
 
-(train_data, valid_data) = train_data.randomSplit([0.75, 0.25])
+    print("loaded training data")
 
-iteration = 1000
-gbt = GBTClassifier(labelCol="target",
-                    featuresCol="features", maxIter=iteration)
+    ignore = ['id', 'target']
+    assembler = VectorAssembler(
+        inputCols=[x for x in train_data.columns if x not in ignore],
+        outputCol='features')
 
-evaluator = BinaryClassificationEvaluator(labelCol="target")
+    train_data = (assembler.transform(train_data).select("target", "features"))
 
-model = gbt.fit(train_data)
+    print("assembled features")
 
-print("trained GBT classifier:%s" % model)
+    train_data, valid_data = train_data.randomSplit(
+        [0.75, 0.25], seed=args.seed)
 
-# Select (prediction, true label) and compute test error
-auc_roc = evaluator.evaluate(model.transform(valid_data))
-print("AUC ROC = %g" % auc_roc)
-gini = (2 * auc_roc - 1)
-print("GINI ~=%g" % gini)
+    iteration = 1000
+    gbt = GBTClassifier(labelCol="target",
+                        featuresCol="features", maxIter=iteration,
+                        seed=args.seed)
 
-# prepare submission
-test_data = spark.read.csv(
-    str(data_dir / 'test.csv'), header="true", inferSchema="true")
-test_data = test_data.na.fill(-1)
-print("loaded testing data")
+    evaluator = BinaryClassificationEvaluator(labelCol="target")
 
-predictions = model.transform(
-    assembler.transform(test_data).select("features"))
-print("predicted testing data")
+    model = gbt.fit(train_data)
 
-# extract ids from test data
-ids = test_data.select("id").rdd.map(lambda x: int(x[0]))
+    print("trained GBT classifier:%s" % model)
 
-# we should provide probability of 2nd class
-targets = predictions.select("probability").rdd.map(lambda x: float(x[0][1]))
+    # Select (prediction, true label) and compute test error
+    auc_roc = evaluator.evaluate(model.transform(valid_data))
+    print("AUC ROC = %g" % auc_roc)
+    gini = (2 * auc_roc - 1)
+    print("GINI ~=%g" % gini)
 
-# create data frame consists of id and probabilities
-submission = spark.createDataFrame(ids.zip(targets), StructType([StructField(
-    "id", IntegerType(), True), StructField("target", FloatType(), True)]))
+    # prepare submission
+    test_data = spark.read.csv(
+        str(data_dir / 'test.csv'), header="true", inferSchema="true")
+    test_data = test_data.na.fill(-1)
+    print("loaded testing data")
 
-# store results after coalescing
-submission.coalesce(1).write.csv('%d-%g-%s.csv' %
-                                 (iteration, gini, time.time()), header="true")
-print("exported predictions for submission")
-spark.stop()
+    predictions = model.transform(
+        assembler.transform(test_data).select("features"))
+    print("predicted testing data")
+
+    # extract ids from test data
+    ids = test_data.select("id").rdd.map(lambda x: int(x[0]))
+
+    # we should provide probability of 2nd class
+    targets = predictions.select("probability").rdd.map(lambda x: float(x[0][1]))
+
+    # create data frame consists of id and probabilities
+    submission = spark.createDataFrame(ids.zip(targets), StructType([StructField(
+        "id", IntegerType(), True), StructField("target", FloatType(), True)]))
+
+    # store results after coalescing
+    output_path = args.output_dir / f'{iteration}-{gini}-{time.time()}.csv'
+    submission.coalesce(1).write.csv(str(output_path), header="true")
+    print("exported predictions for submission")
+    spark.stop()
+
+if __name__ == "__main__":
+    main()
