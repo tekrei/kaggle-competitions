@@ -13,8 +13,16 @@ def multiple_run(model, dtrain, predictors, cv_folds=4, early_stopping_rounds=10
     print("running a multiple fit with CV to check predictors")
     xgtrain = xgb.DMatrix(dtrain[predictors].values,
                           label=dtrain['target'].values)
-    cvresult = xgb.cv(model.get_xgb_params(), xgtrain, num_boost_round=model.get_params()['n_estimators'], nfold=cv_folds,
-                      early_stopping_rounds=early_stopping_rounds, verbose_eval=10, feval=gini_xgb, maximize=True)
+    cvresult = xgb.cv(
+        model.get_xgb_params(),
+        xgtrain,
+        num_boost_round=model.get_params()['n_estimators'],
+        nfold=cv_folds,
+        early_stopping_rounds=early_stopping_rounds,
+        verbose_eval=10,
+        custom_metric=gini_xgb,
+        maximize=True,
+    )
     gc.collect()
     # fit the algorithm on the data
     model.fit(dtrain[predictors], dtrain['target'])
@@ -30,33 +38,50 @@ def multiple_run(model, dtrain, predictors, cv_folds=4, early_stopping_rounds=10
     plt.savefig("tree.pdf")
 
 
-def single_run(params, x_train, y_train, d_test):
+def single_run(params, x_train, y_train, test_df, output_path='submission.csv'):
     print("running a single fit and predict with parameters and save results")
     id_test = test_df['id'].values
+    x_test = test_df.drop(columns='id').reindex(
+        columns=x_train.columns, fill_value=0)
     # Take a random 20% of the dataset as validation data
     x_train, x_valid, y_train, y_valid = train_test_split(
-        x_train, y_train, test_size=0.35, random_state=4242)
+        x_train,
+        y_train,
+        test_size=0.35,
+        random_state=params.get('random_state', params.get('seed', 4242)),
+    )
 
     # Convert our data into XGBoost format
     d_train = xgb.DMatrix(x_train, y_train)
     d_valid = xgb.DMatrix(x_valid, y_valid)
-    d_test = xgb.DMatrix(x_test)
+    d_test = xgb.DMatrix(x_test.values)
     # This is the data xgboost will test on after eachboosting round
     watchlist = [(d_train, 'train'), (d_valid, 'valid')]
 
     # maximum of 10,000 rounds with early stopping after 100
     # and the custom metric (maximize=True tells xgb that higher metric is better)
-    model = xgb.train(params, d_train, 20000, watchlist, early_stopping_rounds=200,
-                      feval=gini_xgb, maximize=True, verbose_eval=50)
+    model = xgb.train(
+        params,
+        d_train,
+        num_boost_round=20000,
+        evals=watchlist,
+        early_stopping_rounds=200,
+        custom_metric=gini_xgb,
+        maximize=True,
+        verbose_eval=50,
+    )
 
     # Predict on our test data
-    p_test = model.predict(d_test)
+    p_test = model.predict(
+        d_test,
+        iteration_range=(0, model.best_iteration + 1),
+    )
 
     # Create a submission file
     submission = pd.DataFrame()
     submission['id'] = id_test
     submission['target'] = p_test
-    submission.to_csv('submission.csv', index=False)
+    submission.to_csv(output_path, index=False)
 
 
 def grid_search(model, df_train, predictors, cv_folds=4):
@@ -127,17 +152,14 @@ def main(argv=None):
         'objective': 'binary:logistic',
         'scale_pos_weight': 1,
         'random_state': args.seed,
-        'silent': True,
+        'verbosity': 0,
     }
 
     model = XGBClassifier()
     model.set_params(**parameters)
 
-    # single_run(parameters, d_train, d_valid, d_test)
-
     predictors = [x for x in train_df.columns if x not in ['target', 'id']]
 
-    # multiple_run(model, train_df, predictors)
     grid_search(model, train_df, predictors, cv_folds=args.folds)
 
 if __name__ == "__main__":

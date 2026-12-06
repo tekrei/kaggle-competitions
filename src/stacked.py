@@ -48,7 +48,7 @@ def main(argv=None):
     # LightGBM params
     lgb_params = {
         'max_depth': 6,
-        'num_leaves': 2^6+1,
+        'num_leaves': 2**6+1,
         'learning_rate': 0.1,
         'n_estimators': 450,
         'max_bin': 10,
@@ -61,7 +61,7 @@ def main(argv=None):
 
     lgb_params2 = {
         'max_depth': 6,
-        'num_leaves': 2^6+1,
+        'num_leaves': 2**6+1,
         'learning_rate': 0.05,
         'n_estimators': 550,
         'max_bin': 10,
@@ -74,7 +74,7 @@ def main(argv=None):
 
     lgb_params3 = {
         'max_depth': 4,
-        'num_leaves': 2^4+1,
+        'num_leaves': 2**4+1,
         'learning_rate': 0.1,
         'n_estimators': 650,
         'max_bin': 10,
