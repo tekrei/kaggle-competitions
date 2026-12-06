@@ -7,6 +7,8 @@ from sklearn.model_selection import GridSearchCV, train_test_split
 from xgboost.sklearn import XGBClassifier
 import gc
 
+from data import get_data_dir
+
 
 def multiple_run(model, dtrain, predictors, cv_folds=4, early_stopping_rounds=100):
     print("running a multiple fit with CV to check predictors")
@@ -62,7 +64,7 @@ def single_run(params, x_train, y_train, d_test):
 def gini(actual, pred, cmpcol=0, sortcol=1):
     assert(len(actual) == len(pred))
     all = np.asarray(
-        np.c_[actual, pred, np.arange(len(actual))], dtype=np.float)
+        np.c_[actual, pred, np.arange(len(actual))], dtype=float)
     all = all[np.lexsort((all[:, 2], -1 * all[:, 1]))]
     totalLosses = all[:, 0].sum()
     giniSum = all[:, 0].cumsum().sum() / totalLosses
@@ -104,8 +106,9 @@ def grid_search(model, df_train, predictors):
 
 
 # Read in our input data
-train_df = pd.read_csv('../input/train.csv', na_values="-1")
-test_df = pd.read_csv('../input/test.csv', na_values="-1")
+data_dir = get_data_dir()
+train_df = pd.read_csv(data_dir / 'train.csv', na_values="-1")
+test_df = pd.read_csv(data_dir / 'test.csv', na_values="-1")
 
 train_df.corr().to_csv("train_corr.csv")
 test_df.corr().to_csv("test_corr.csv")

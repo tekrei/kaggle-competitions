@@ -4,13 +4,15 @@ import pandas as pd
 from seaborn import heatmap
 from sklearn.metrics import make_scorer
 
+from data import get_data_dir
+
 
 def change_datatype(df):
     for column in df.columns:
         mx = df[column].max()
         mn = df[column].min()
         # reduce memory size of float columns
-        if(df[column].dtype == np.float):
+        if pd.api.types.is_float_dtype(df[column].dtype):
             if mn > np.finfo(np.float16).min and mx < np.finfo(np.float16).max:
                 df[column] = df[column].astype(np.float16)
             elif mn > np.finfo(np.float32).min and mx < np.finfo(np.float32).max:
@@ -18,7 +20,7 @@ def change_datatype(df):
             else:
                 df[column] = df[column].astype(np.float64)
         # reduce memory size of int columns
-        if(df[column].dtype == np.int):
+        if pd.api.types.is_integer_dtype(df[column].dtype):
             if mn > np.iinfo(np.int8).min and mx < np.iinfo(np.int8).max:
                 df[column] = df[column].astype(np.int8)
             elif mn > np.iinfo(np.int16).min and mx < np.iinfo(np.int16).max:
@@ -52,7 +54,7 @@ def gini_normalizedc(a, p):
 def gini(actual, pred, cmpcol=0, sortcol=1):
     assert(len(actual) == len(pred))
     all = np.asarray(
-        np.c_[actual, pred, np.arange(len(actual))], dtype=np.float)
+        np.c_[actual, pred, np.arange(len(actual))], dtype=float)
     all = all[np.lexsort((all[:, 2], -1 * all[:, 1]))]
     totalLosses = all[:, 0].sum()
     giniSum = all[:, 0].cumsum().sum() / totalLosses
@@ -125,9 +127,10 @@ def preprocess(df_train, df_test):
 
 def read_data():
     # Read in our input data - reading missing values as -1
-    train_df = pd.read_csv('../input/train.csv', na_values="-1")
+    data_dir = get_data_dir()
+    train_df = pd.read_csv(data_dir / 'train.csv', na_values="-1")
     change_datatype(train_df)
-    test_df = pd.read_csv('../input/test.csv', na_values="-1")
+    test_df = pd.read_csv(data_dir / 'test.csv', na_values="-1")
     change_datatype(test_df)
     # fill NA values with mean
     # train_df = train_df.fillna(train_df.mean())

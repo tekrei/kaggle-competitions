@@ -8,15 +8,18 @@ from pyspark.ml.tuning import CrossValidator, ParamGridBuilder
 from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
+from data import get_data_dir
+
 # A simple Apache Spark MLLib GBTClassifier with CrossValidation example
 
 spark = SparkSession.builder.appName("Spark for PSSDP").getOrCreate()
 
 spark.sparkContext.setCheckpointDir('checkpoint/')
 
-train_data = spark.read.csv("../input/train.csv", header="true", inferSchema="true")
+data_dir = get_data_dir()
+train_data = spark.read.csv(str(data_dir / 'train.csv'), header="true", inferSchema="true")
 train_data = train_data.na.fill(-1)
-test_data = spark.read.csv("../input/test.csv", header="true", inferSchema="true")
+test_data = spark.read.csv(str(data_dir / 'test.csv'), header="true", inferSchema="true")
 test_data = test_data.na.fill(-1)
 
 print("loaded training (%d, %d) and testing (%d, %d)"%(train_data.count(), len(train_data.columns), test_data.count(), len(test_data.columns)))

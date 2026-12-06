@@ -153,7 +153,7 @@ models = {
 }
 
 start = time.time()
-stack = Ensemble(4, models.values(), stacker=SGDClassifier(loss="log", max_iter=1000))
+stack = Ensemble(4, models.values(), stacker=SGDClassifier(loss="log_loss", max_iter=1000))
 y_pred = stack.fit_predict(X, y, X_test)
 print("Finished ensembling in %.2f seconds" % (time.time() - start))
 

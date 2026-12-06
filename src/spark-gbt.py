@@ -7,12 +7,15 @@ from pyspark.ml.feature import VectorAssembler
 from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
+from data import get_data_dir
+
 spark = SparkSession.builder.appName("Spark for PSSDP").getOrCreate()
 
 spark.sparkContext.setCheckpointDir('checkpoint/')
 
+data_dir = get_data_dir()
 train_data = spark.read.csv(
-    "../input/train.csv", header="true", inferSchema="true")
+    str(data_dir / 'train.csv'), header="true", inferSchema="true")
 
 
 train_data = train_data.na.fill(-1)
@@ -48,7 +51,7 @@ print("GINI ~=%g" % gini)
 
 # prepare submission
 test_data = spark.read.csv(
-    "../input/test.csv", header="true", inferSchema="true")
+    str(data_dir / 'test.csv'), header="true", inferSchema="true")
 test_data = test_data.na.fill(-1)
 print("loaded testing data")
 
