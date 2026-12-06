@@ -14,7 +14,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 data = importlib.import_module("data")
 
-SCRIPT_PATH = SRC_DIR / "xgb.py"
+SCRIPT_PATH = SRC_DIR / "models" / "xgb" / "reg_alpha_gridsearch.py"
 SPEC = importlib.util.spec_from_file_location("xgb_script", SCRIPT_PATH)
 xgb_script = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(xgb_script)

@@ -7,6 +7,8 @@ This repository contains shared model scripts for:
 
 The scripts use XGBoost, LightGBM, Apache Spark MLlib, and a stacked ensemble. Competition data is normalized to the common `id` and `target` columns; generated submissions use the column names expected by the selected competition. Porto-specific feature filtering is applied only to columns that are present.
 
+Implementation modules are grouped under `src/models/xgb/`, `src/models/lightgbm/`, and `src/models/spark/`.
+
 ## Setup and data
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync` to install dependencies, including [KaggleHub](https://github.com/Kaggle/kagglehub). Scripts download data on demand and use KaggleHub’s local cache; data files are not stored in this repository.
@@ -30,10 +32,12 @@ uv run python -c "import kagglehub; print(kagglehub.competition_download('santan
 Porto Seguro is the default. Select Santander with `--competition`; all scripts accept `--output-dir`, `--seed`, and `--competition`. Cross-validation scripts also accept `--folds`.
 
 ```bash
-uv run python src/lgb-stratified.py --competition santander-customer-satisfaction --folds 4 --seed 123 --output-dir outputs/santander
+uv run --project . --directory src python -m models.lightgbm.stratified --competition santander-customer-satisfaction --folds 4 --seed 123 --output-dir ../outputs/santander
 ```
 
-The project requires Python 3.13 or newer. `xgb-importance.py` uses Graphviz to render a decision tree; the Dev Container installs the Graphviz system package. GitHub Actions runs the unit tests, Ruff, and CodeQL analysis.
+Other model entry points are `models.xgb.stratified`, `models.xgb.cv`, `models.xgb.gridsearch`, `models.xgb.importance`, `models.xgb.reg_alpha_gridsearch`, `models.spark.gbt`, `models.spark.gbt_cv`, and `models.stacked`; replace the module name after `-m` in the command above. `models.xgb.importance` uses Graphviz to render a decision tree; the Dev Container installs the Graphviz system package.
+
+The project requires Python 3.13 or newer. GitHub Actions runs the unit tests, Ruff, and CodeQL analysis.
 
 ## License
 
