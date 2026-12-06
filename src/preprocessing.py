@@ -49,6 +49,7 @@ def _string_categorical_columns(df):
         and (
             pd.api.types.is_object_dtype(df[column].dtype)
             or pd.api.types.is_string_dtype(df[column].dtype)
+            or isinstance(df[column].dtype, pd.CategoricalDtype)
         )
     ]
 
@@ -91,7 +92,7 @@ def encode_string_categoricals(df_train, df_test):
 
 def preprocess(df_train, df_test):
     print(
-        f"Before preprocessing {df_train.values.shape} {df_test.values.shape} ")
+        f"Before preprocessing {df_train.shape} {df_test.shape} ")
 
     col_to_drop = [
         column for column in df_train.columns
@@ -113,5 +114,5 @@ def preprocess(df_train, df_test):
         df_train, df_test, columns=cat_features)
 
     print(
-        f"After preprocessing {df_train.values.shape} {df_test.values.shape} ")
+        f"After preprocessing {df_train.shape} {df_test.shape} ")
     return df_train, df_test

@@ -153,18 +153,22 @@ class GetDataDirTests(unittest.TestCase):
                 "TransactionID": [101, 102, 103],
                 "isFraud": [0, 1, 0],
                 "TransactionAmt": [10.5, 20.5, 30.5],
+                "ProductCD": ["W", "C", "R"],
             }).to_csv(data_dir / "train_transaction.csv", index=False)
             pd.DataFrame({
                 "TransactionID": [201, 202],
                 "TransactionAmt": [40.5, 50.5],
+                "ProductCD": ["W", "S"],
             }).to_csv(data_dir / "test_transaction.csv", index=False)
             pd.DataFrame({
                 "TransactionID": [102],
                 "id_01": [-1.0],
+                "DeviceInfo": ["device-a"],
             }).to_csv(data_dir / "train_identity.csv", index=False)
             pd.DataFrame({
                 "TransactionID": [201],
                 "id-01": [2.5],
+                "DeviceInfo": ["device-b"],
             }).to_csv(data_dir / "test_identity.csv", index=False)
 
             with (
@@ -183,6 +187,10 @@ class GetDataDirTests(unittest.TestCase):
             self.assertEqual(test_df.loc[0, "id_01"], 2.5)
             self.assertTrue(math.isnan(test_df.loc[1, "id_01"]))
             self.assertEqual(train_df["TransactionAmt"].dtype, "float32")
+            self.assertEqual(train_df.loc[1, "DeviceInfo"], "device-a")
+            self.assertEqual(test_df.loc[0, "DeviceInfo"], "device-b")
+            self.assertTrue(
+                isinstance(train_df["ProductCD"].dtype, pd.CategoricalDtype))
 
     def test_requires_both_ieee_identity_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:

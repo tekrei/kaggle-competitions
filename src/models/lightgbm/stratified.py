@@ -40,14 +40,22 @@ def main(argv=None):
 
     df_train, df_test = preprocess(df_train, df_test)
 
-    X = df_train.drop(['id', 'target'], axis=1)
-    X_test = df_test[X.columns].values
-    X = X.values
-    y = df_train['target'].values
+    feature_columns = [
+        column for column in df_train.columns
+        if column not in ("id", "target")
+    ]
+    y = df_train["target"].to_numpy()
+    X = df_train[feature_columns].to_numpy(
+        dtype="float32", copy=False)
+    del df_train
+    gc.collect()
 
-    submission = df_test['id'].to_frame()
+    submission = df_test["id"].to_frame()
     submission['target'] = 0
-
+    expected_ids = submission["id"].copy()
+    X_test = df_test[feature_columns].to_numpy(
+        dtype="float32", copy=False)
+    del df_test
     gc.collect()
 
     kfold = args.folds
@@ -75,6 +83,7 @@ def main(argv=None):
         )
         # predict using best iteration and save the result
         submission['target'] += model.predict(X_test, num_iteration=model.best_iteration) / kfold
+        del X_train, X_valid, y_train, y_valid, d_train, d_eval, model
         gc.collect()
 
 
@@ -84,7 +93,7 @@ def main(argv=None):
         columns={"id": id_column, "target": target_column})
     validate_submission(
         submission,
-        df_test["id"],
+        expected_ids,
         id_column=id_column,
         score_column=target_column,
     )
