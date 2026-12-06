@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 
+MAX_STRING_CATEGORIES_FOR_ONE_HOT = 32
+
 
 def drop_shared_columns(df_train, df_test, columns):
     shared_columns = [
@@ -52,10 +54,38 @@ def _string_categorical_columns(df):
 
 
 def encode_string_categoricals(df_train, df_test):
+    low_cardinality_columns = []
+    high_cardinality_columns = []
+    for column in _string_categorical_columns(df_train):
+        values = pd.concat(
+            [df_train[column], df_test[column]],
+            ignore_index=True,
+        )
+        if values.nunique(dropna=True) <= MAX_STRING_CATEGORIES_FOR_ONE_HOT:
+            low_cardinality_columns.append(column)
+        else:
+            high_cardinality_columns.append(column)
+
+    if high_cardinality_columns:
+        df_train = df_train.copy(deep=False)
+        df_test = df_test.copy(deep=False)
+    for column in high_cardinality_columns:
+        values = pd.concat(
+            [df_train[column], df_test[column]],
+            ignore_index=True,
+        )
+        categories = pd.Index(values.dropna().unique())
+        for frame in (df_train, df_test):
+            codes = pd.Categorical(
+                frame[column], categories=categories).codes
+            encoded = codes.astype(np.float32)
+            encoded[codes < 0] = np.nan
+            frame[column] = encoded
+
     return get_aligned_dummies(
         df_train,
         df_test,
-        columns=_string_categorical_columns(df_train),
+        columns=low_cardinality_columns,
     )
 
 
@@ -74,9 +104,11 @@ def preprocess(df_train, df_test):
     cat_features = [
         column for column in df_train.columns
         if column not in ("id", "target")
-        and (column.endswith("cat") or column in string_features)
+        and column.endswith("cat")
+        and column not in string_features
     ]
 
+    df_train, df_test = encode_string_categoricals(df_train, df_test)
     df_train, df_test = get_aligned_dummies(
         df_train, df_test, columns=cat_features)
 

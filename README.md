@@ -6,6 +6,7 @@ This repository contains shared model scripts for:
 - **[Santander Customer Satisfaction](https://www.kaggle.com/c/santander-customer-satisfaction/)** — Predicts whether a customer is satisfied. It was added as a second binary-classification dataset that can use the same normalized-Gini workflow.
 - **[Santander Customer Transaction Prediction](https://www.kaggle.com/competitions/santander-customer-transaction-prediction/)** — Predicts whether a customer will make a transaction from 200 anonymized numeric features. It was selected to test the shared AUC/Gini models on a dense feature set without Porto-specific categorical columns.
 - **[Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk/)** — Predicts whether a loan applicant will have difficulty repaying. It adds a credit-risk dataset with mixed numeric and categorical features; the initial integration uses only the application train/test tables, not the auxiliary tables.
+- **[IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/)** — Predicts fraudulent online transactions. It exercises highly imbalanced classification and joins transaction records with optional identity information.
 
 The workflows use [XGBoost](https://xgboost.readthedocs.io/en/stable/), [LightGBM](https://lightgbm.readthedocs.io/en/stable/), [Apache Spark MLlib](https://spark.apache.org/docs/latest/ml-guide.html), and [scikit-learn](https://scikit-learn.org/stable/). The custom [stacked ensemble](https://scikit-learn.org/stable/modules/ensemble.html#stacked-generalization) combines XGBoost and LightGBM models. Implementations are organized in the [XGBoost modules](src/models/xgb/), [LightGBM modules](src/models/lightgbm/), and [Spark modules](src/models/spark/), with the stacker in [stacked.py](src/models/stacked.py). Competition data is normalized to the common `id` and `target` columns; generated submissions use the column names expected by the selected competition. Porto-specific feature filtering is applied only to columns that are present.
 
@@ -21,7 +22,7 @@ KaggleHub requires authentication and access to each competition. Generate an AP
 uv run python -c "import kagglehub; kagglehub.login()"
 ```
 
-You must also accept the rules for the [Porto Seguro data](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data), [Santander Customer Satisfaction data](https://www.kaggle.com/c/santander-customer-satisfaction/data), [Santander Customer Transaction Prediction data](https://www.kaggle.com/competitions/santander-customer-transaction-prediction/data), or [Home Credit Default Risk data](https://www.kaggle.com/competitions/home-credit-default-risk/data). Never commit the token.
+You must also accept the rules for the [Porto Seguro data](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data), [Santander Customer Satisfaction data](https://www.kaggle.com/c/santander-customer-satisfaction/data), [Santander Customer Transaction Prediction data](https://www.kaggle.com/competitions/santander-customer-transaction-prediction/data), [Home Credit Default Risk data](https://www.kaggle.com/competitions/home-credit-default-risk/data), or [IEEE-CIS Fraud Detection data](https://www.kaggle.com/competitions/ieee-fraud-detection/data). Never commit the token.
 
 To download Santander data explicitly from the terminal:
 
@@ -43,6 +44,14 @@ uv run python -c "import kagglehub; print(kagglehub.competition_download('home-c
 
 Home Credit currently loads only `application_train.csv` and `application_test.csv`; its auxiliary tables are not aggregated.
 
+For IEEE-CIS Fraud Detection:
+
+```bash
+uv run python -c "import kagglehub; print(kagglehub.competition_download('ieee-fraud-detection'))"
+```
+
+The IEEE-CIS workflow left-joins the identity files to the transaction files; transactions without identity records are retained.
+
 ## Running a script
 
 Porto Seguro is the default. Select another competition with `--competition`; all scripts accept `--output-dir`, `--seed`, and `--competition`. Cross-validation scripts also accept `--folds`.
@@ -57,6 +66,12 @@ For Home Credit Default Risk:
 
 ```bash
 uv run --project . --directory src python -m models.lightgbm.stratified --competition home-credit-default-risk --folds 4 --seed 123 --output-dir ../outputs/home-credit
+```
+
+For IEEE-CIS Fraud Detection:
+
+```bash
+uv run --project . --directory src python -m models.lightgbm.stratified --competition ieee-fraud-detection --folds 4 --seed 123 --output-dir ../outputs/ieee-fraud
 ```
 
 Other model entry points are `models.xgb.stratified`, `models.xgb.cv`, `models.xgb.gridsearch`, `models.xgb.importance`, `models.xgb.reg_alpha_gridsearch`, `models.spark.gbt`, `models.spark.gbt_cv`, and `models.stacked`; replace the module name after `-m` in the command above. `models.xgb.importance` uses Graphviz to render a decision tree; the Dev Container installs the Graphviz system package.

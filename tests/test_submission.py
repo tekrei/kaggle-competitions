@@ -46,6 +46,17 @@ class PandasSubmissionTests(unittest.TestCase):
             score_column="TARGET",
         )
 
+    def test_accepts_ieee_fraud_submission_headers(self):
+        submission_validator.validate_submission(
+            pd.DataFrame({
+                "TransactionID": [3663549, 3663550],
+                "isFraud": [0.2, 0.8],
+            }),
+            [3663549, 3663550],
+            id_column="TransactionID",
+            score_column="isFraud",
+        )
+
     def test_rejects_invalid_schema_ids_and_scores(self):
         expected_ids = [1, 2]
         invalid_submissions = [

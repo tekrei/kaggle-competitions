@@ -79,6 +79,32 @@ class PreprocessTests(unittest.TestCase):
         self.assertEqual(processed_test.loc[0, "CODE_GENDER_F"], 0)
         self.assertEqual(processed_test.loc[0, "CODE_GENDER_M"], 0)
 
+    def test_encodes_high_cardinality_strings_without_wide_one_hot(self):
+        categories = [f"device_{index}" for index in range(33)]
+        train = pd.DataFrame({
+            "id": range(len(categories)),
+            "target": [index % 2 for index in range(len(categories))],
+            "DeviceInfo": categories,
+        })
+        test = pd.DataFrame({
+            "id": [33],
+            "DeviceInfo": ["device_33"],
+        })
+
+        processed_train, processed_test = preprocessing.encode_string_categoricals(
+            train, test)
+
+        self.assertIn("DeviceInfo", processed_train.columns)
+        self.assertTrue(pd.api.types.is_numeric_dtype(
+            processed_train["DeviceInfo"]))
+        self.assertEqual(len(processed_train.columns), 3)
+        self.assertEqual(len(processed_test.columns), 2)
+        self.assertListEqual(train["DeviceInfo"].tolist(), categories)
+        self.assertGreater(
+            processed_test.loc[0, "DeviceInfo"],
+            processed_train["DeviceInfo"].max(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

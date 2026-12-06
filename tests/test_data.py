@@ -144,6 +144,65 @@ class GetDataDirTests(unittest.TestCase):
             self.assertEqual(train_df.loc[0, "DAYS_BIRTH"], -1)
             self.assertEqual(train_df["AMT_CREDIT"].dtype, "float32")
 
+    def test_reads_ieee_transaction_and_identity_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            download = Mock(return_value=str(data_dir))
+            kagglehub = Mock(competition_download=download)
+            pd.DataFrame({
+                "TransactionID": [101, 102, 103],
+                "isFraud": [0, 1, 0],
+                "TransactionAmt": [10.5, 20.5, 30.5],
+            }).to_csv(data_dir / "train_transaction.csv", index=False)
+            pd.DataFrame({
+                "TransactionID": [201, 202],
+                "TransactionAmt": [40.5, 50.5],
+            }).to_csv(data_dir / "test_transaction.csv", index=False)
+            pd.DataFrame({
+                "TransactionID": [102],
+                "id_01": [-1.0],
+            }).to_csv(data_dir / "train_identity.csv", index=False)
+            pd.DataFrame({
+                "TransactionID": [201],
+                "id-01": [2.5],
+            }).to_csv(data_dir / "test_identity.csv", index=False)
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                train_df, test_df = data.read_data(
+                    data.IEEE_FRAUD_COMPETITION)
+
+            download.assert_called_once_with(data.IEEE_FRAUD_COMPETITION)
+            self.assertListEqual(train_df["id"].tolist(), [101, 102, 103])
+            self.assertListEqual(test_df["id"].tolist(), [201, 202])
+            self.assertListEqual(train_df["target"].tolist(), [0, 1, 0])
+            self.assertTrue(math.isnan(train_df.loc[0, "id_01"]))
+            self.assertEqual(train_df.loc[1, "id_01"], -1)
+            self.assertEqual(test_df.loc[0, "id_01"], 2.5)
+            self.assertTrue(math.isnan(test_df.loc[1, "id_01"]))
+            self.assertEqual(train_df["TransactionAmt"].dtype, "float32")
+
+    def test_requires_both_ieee_identity_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            for filename in (
+                "train_transaction.csv",
+                "test_transaction.csv",
+                "train_identity.csv",
+            ):
+                (data_dir / filename).touch()
+            kagglehub = Mock(
+                competition_download=Mock(return_value=str(data_dir)))
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+                self.assertRaisesRegex(FileNotFoundError, "test_identity.csv"),
+            ):
+                data.get_data_dir(data.IEEE_FRAUD_COMPETITION)
+
     def test_reports_missing_files_from_download(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             data_dir = Path(temp_dir)

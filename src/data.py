@@ -9,11 +9,13 @@ SANTANDER_TRANSACTION_COMPETITION = (
     "santander-customer-transaction-prediction"
 )
 HOME_CREDIT_COMPETITION = "home-credit-default-risk"
+IEEE_FRAUD_COMPETITION = "ieee-fraud-detection"
 SUPPORTED_COMPETITIONS = (
     PSSDP_COMPETITION,
     SANTANDER_COMPETITION,
     SANTANDER_TRANSACTION_COMPETITION,
     HOME_CREDIT_COMPETITION,
+    IEEE_FRAUD_COMPETITION,
 )
 INPUT_DIR = Path(__file__).resolve().parent.parent / "input"
 
@@ -27,6 +29,8 @@ def competition_column_names(competition):
         return "ID_code", "target"
     if competition == HOME_CREDIT_COMPETITION:
         return "SK_ID_CURR", "TARGET"
+    if competition == IEEE_FRAUD_COMPETITION:
+        return "TransactionID", "isFraud"
     raise ValueError(f"Unsupported competition: {competition}")
 
 
@@ -34,11 +38,23 @@ def competition_files(competition):
     competition_column_names(competition)
     if competition == HOME_CREDIT_COMPETITION:
         return "application_train.csv", "application_test.csv"
+    if competition == IEEE_FRAUD_COMPETITION:
+        return "train_transaction.csv", "test_transaction.csv"
     return "train.csv", "test.csv"
 
 
+def competition_auxiliary_files(competition):
+    competition_column_names(competition)
+    if competition == IEEE_FRAUD_COMPETITION:
+        return "train_identity.csv", "test_identity.csv"
+    return ()
+
+
 def get_data_dir(competition=PSSDP_COMPETITION):
-    required_files = competition_files(competition)
+    required_files = (
+        *competition_files(competition),
+        *competition_auxiliary_files(competition),
+    )
     local_dir = (
         INPUT_DIR
         if competition == PSSDP_COMPETITION
@@ -85,6 +101,29 @@ def change_datatype(df, allow_float16=True):
                 df[column] = df[column].astype(np.int64)
 
 
+def _merge_ieee_identity(transaction_df, identity_path):
+    identity_df = pd.read_csv(identity_path)
+    identity_df = identity_df.rename(
+        columns=lambda column: column.replace("-", "_"))
+    change_datatype(identity_df, allow_float16=False)
+    if (
+        not transaction_df["TransactionID"].is_unique
+        or not identity_df["TransactionID"].is_unique
+    ):
+        raise ValueError("IEEE-CIS TransactionID values must be unique")
+
+    identity_df = identity_df.set_index("TransactionID")
+    identity_features = pd.DataFrame(
+        {
+            column: transaction_df["TransactionID"].map(identity_df[column])
+            for column in identity_df.columns
+        },
+        index=transaction_df.index,
+    )
+    change_datatype(identity_features, allow_float16=False)
+    return pd.concat([transaction_df, identity_features], axis=1)
+
+
 def read_data(competition=PSSDP_COMPETITION):
     id_column, target_column = competition_column_names(competition)
     train_filename, test_filename = competition_files(competition)
@@ -94,6 +133,7 @@ def read_data(competition=PSSDP_COMPETITION):
         if competition in (
             SANTANDER_TRANSACTION_COMPETITION,
             HOME_CREDIT_COMPETITION,
+            IEEE_FRAUD_COMPETITION,
         )
         else {"na_values": "-1"}
     )
@@ -102,11 +142,21 @@ def read_data(competition=PSSDP_COMPETITION):
     allow_float16 = competition not in (
         SANTANDER_TRANSACTION_COMPETITION,
         HOME_CREDIT_COMPETITION,
+        IEEE_FRAUD_COMPETITION,
     )
     change_datatype(train_df, allow_float16=allow_float16)
+    if competition == IEEE_FRAUD_COMPETITION:
+        train_identity, test_identity = competition_auxiliary_files(
+            competition)
+        train_df = _merge_ieee_identity(
+            train_df, data_dir / train_identity)
+
     test_df = pd.read_csv(
         data_dir / test_filename, **read_csv_options)
     change_datatype(test_df, allow_float16=allow_float16)
+    if competition == IEEE_FRAUD_COMPETITION:
+        test_df = _merge_ieee_identity(
+            test_df, data_dir / test_identity)
 
     rename_columns = {
         column: normalized
