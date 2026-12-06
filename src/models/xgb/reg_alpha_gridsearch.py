@@ -6,6 +6,7 @@ from xgboost.sklearn import XGBClassifier
 
 from cli import parse_script_args
 from data import read_data
+from preprocessing import encode_string_categoricals
 
 
 def grid_search(model, df_train, predictors, cv_folds=4):
@@ -29,9 +30,12 @@ def main(argv=None):
         argv=argv,
     )
     train_df, test_df = read_data(args.competition)
+    train_df, test_df = encode_string_categoricals(train_df, test_df)
 
-    train_df.corr().to_csv(args.output_dir / "train_corr.csv")
-    test_df.corr().to_csv(args.output_dir / "test_corr.csv")
+    train_df.corr(numeric_only=True).to_csv(
+        args.output_dir / "train_corr.csv")
+    test_df.corr(numeric_only=True).to_csv(
+        args.output_dir / "test_corr.csv")
 
     col_to_drop = train_df.columns[
         train_df.columns.str.startswith("ps_calc_")]

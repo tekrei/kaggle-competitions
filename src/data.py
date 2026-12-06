@@ -8,10 +8,12 @@ SANTANDER_COMPETITION = "santander-customer-satisfaction"
 SANTANDER_TRANSACTION_COMPETITION = (
     "santander-customer-transaction-prediction"
 )
+HOME_CREDIT_COMPETITION = "home-credit-default-risk"
 SUPPORTED_COMPETITIONS = (
     PSSDP_COMPETITION,
     SANTANDER_COMPETITION,
     SANTANDER_TRANSACTION_COMPETITION,
+    HOME_CREDIT_COMPETITION,
 )
 INPUT_DIR = Path(__file__).resolve().parent.parent / "input"
 
@@ -23,12 +25,20 @@ def competition_column_names(competition):
         return "ID", "TARGET"
     if competition == SANTANDER_TRANSACTION_COMPETITION:
         return "ID_code", "target"
+    if competition == HOME_CREDIT_COMPETITION:
+        return "SK_ID_CURR", "TARGET"
     raise ValueError(f"Unsupported competition: {competition}")
 
 
-def get_data_dir(competition=PSSDP_COMPETITION):
+def competition_files(competition):
     competition_column_names(competition)
-    required_files = ("train.csv", "test.csv")
+    if competition == HOME_CREDIT_COMPETITION:
+        return "application_train.csv", "application_test.csv"
+    return "train.csv", "test.csv"
+
+
+def get_data_dir(competition=PSSDP_COMPETITION):
+    required_files = competition_files(competition)
     local_dir = (
         INPUT_DIR
         if competition == PSSDP_COMPETITION
@@ -77,18 +87,25 @@ def change_datatype(df, allow_float16=True):
 
 def read_data(competition=PSSDP_COMPETITION):
     id_column, target_column = competition_column_names(competition)
+    train_filename, test_filename = competition_files(competition)
     data_dir = get_data_dir(competition)
     read_csv_options = (
         {}
-        if competition == SANTANDER_TRANSACTION_COMPETITION
+        if competition in (
+            SANTANDER_TRANSACTION_COMPETITION,
+            HOME_CREDIT_COMPETITION,
+        )
         else {"na_values": "-1"}
     )
     train_df = pd.read_csv(
-        data_dir / "train.csv", **read_csv_options)
-    allow_float16 = competition != SANTANDER_TRANSACTION_COMPETITION
+        data_dir / train_filename, **read_csv_options)
+    allow_float16 = competition not in (
+        SANTANDER_TRANSACTION_COMPETITION,
+        HOME_CREDIT_COMPETITION,
+    )
     change_datatype(train_df, allow_float16=allow_float16)
     test_df = pd.read_csv(
-        data_dir / "test.csv", **read_csv_options)
+        data_dir / test_filename, **read_csv_options)
     change_datatype(test_df, allow_float16=allow_float16)
 
     rename_columns = {

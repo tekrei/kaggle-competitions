@@ -55,6 +55,30 @@ class PreprocessTests(unittest.TestCase):
         )
         self.assertListEqual(processed_test["var3"].tolist(), [30])
 
+    def test_encodes_string_features_without_encoding_string_ids(self):
+        train = pd.DataFrame({
+            "id": ["train_0", "train_1"],
+            "target": [0, 1],
+            "CODE_GENDER": ["F", "M"],
+        })
+        test = pd.DataFrame({
+            "id": ["test_0"],
+            "CODE_GENDER": ["XNA"],
+        })
+
+        processed_train, processed_test = preprocess(train, test)
+
+        self.assertListEqual(
+            processed_train["id"].tolist(), ["train_0", "train_1"])
+        self.assertListEqual(processed_test["id"].tolist(), ["test_0"])
+        self.assertNotIn("id_train_0", processed_train.columns)
+        self.assertListEqual(
+            processed_train.drop(columns="target").columns.tolist(),
+            processed_test.columns.tolist(),
+        )
+        self.assertEqual(processed_test.loc[0, "CODE_GENDER_F"], 0)
+        self.assertEqual(processed_test.loc[0, "CODE_GENDER_M"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

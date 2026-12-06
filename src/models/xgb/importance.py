@@ -11,7 +11,11 @@ from xgboost import XGBClassifier, plot_importance, plot_tree
 from cli import parse_script_args
 from data import read_data
 from plotting import plot_corr
-from preprocessing import drop_shared_columns, get_aligned_dummies
+from preprocessing import (
+    drop_shared_columns,
+    encode_string_categoricals,
+    get_aligned_dummies,
+)
 
 
 def main(argv=None):
@@ -20,6 +24,7 @@ def main(argv=None):
         argv=argv,
     )
     df_train, df_test = read_data(args.competition)
+    df_train, df_test = encode_string_categoricals(df_train, df_test)
 
     # statistical information of each column on data frames
     with open(args.output_dir / 'description.txt', 'w') as file:
@@ -77,9 +82,9 @@ def main(argv=None):
     df_train[predictors].corrwith(df_train['target']).to_csv(
         args.output_dir / "correlation.csv")
 
-    plot_corr(df_train.corr())
+    plot_corr(df_train.corr(numeric_only=True))
     plt.savefig(args.output_dir / "train_corr.pdf")
-    plot_corr(df_test.corr())
+    plot_corr(df_test.corr(numeric_only=True))
     plt.savefig(args.output_dir / "test_corr.pdf")
 
     X_train, X_test, y_train, y_test = train_test_split(

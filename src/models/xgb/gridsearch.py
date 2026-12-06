@@ -5,7 +5,7 @@ from xgboost.sklearn import XGBClassifier
 from cli import parse_script_args
 from data import read_data
 from metrics import gini_scorer
-from preprocessing import drop_shared_columns
+from preprocessing import drop_shared_columns, encode_string_categoricals
 
 # grid search example using XGBoost
 
@@ -53,6 +53,7 @@ def main(argv=None):
 
     df_train, df_test = drop_shared_columns(
         df_train, df_test, drop_set)
+    df_train, df_test = encode_string_categoricals(df_train, df_test)
 
 
     model = XGBClassifier(learning_rate=0.1, max_depth=4, n_estimators=100,

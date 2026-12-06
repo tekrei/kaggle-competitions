@@ -67,14 +67,14 @@ class ScriptImportTests(unittest.TestCase):
                 argv=[
                     "--folds", "5",
                     "--seed", "12",
-                    "--competition", data.SANTANDER_COMPETITION,
+                    "--competition", data.HOME_CREDIT_COMPETITION,
                     "--output-dir", temp_dir,
                 ],
             )
 
         self.assertEqual(args.folds, 5)
         self.assertEqual(args.seed, 12)
-        self.assertEqual(args.competition, data.SANTANDER_COMPETITION)
+        self.assertEqual(args.competition, data.HOME_CREDIT_COMPETITION)
         self.assertEqual(args.output_dir, Path(temp_dir))
 
 

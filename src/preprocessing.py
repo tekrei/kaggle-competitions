@@ -40,6 +40,25 @@ def get_aligned_dummies(df_train, df_test, columns, target_column="target"):
     return df_train, df_test.reindex(columns=test_columns, fill_value=0)
 
 
+def _string_categorical_columns(df):
+    return [
+        column for column in df.columns
+        if column not in ("id", "target")
+        and (
+            pd.api.types.is_object_dtype(df[column].dtype)
+            or pd.api.types.is_string_dtype(df[column].dtype)
+        )
+    ]
+
+
+def encode_string_categoricals(df_train, df_test):
+    return get_aligned_dummies(
+        df_train,
+        df_test,
+        columns=_string_categorical_columns(df_train),
+    )
+
+
 def preprocess(df_train, df_test):
     print(
         f"Before preprocessing {df_train.values.shape} {df_test.values.shape} ")
@@ -51,8 +70,12 @@ def preprocess(df_train, df_test):
     df_train, df_test = drop_shared_columns(
         df_train, df_test, col_to_drop)
 
-    cat_features = [column for column in df_train.columns
-                    if column.endswith("cat")]
+    string_features = set(_string_categorical_columns(df_train))
+    cat_features = [
+        column for column in df_train.columns
+        if column not in ("id", "target")
+        and (column.endswith("cat") or column in string_features)
+    ]
 
     df_train, df_test = get_aligned_dummies(
         df_train, df_test, columns=cat_features)

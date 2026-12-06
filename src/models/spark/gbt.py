@@ -7,7 +7,8 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from cli import parse_script_args
-from data import competition_column_names, get_data_dir
+from data import competition_column_names, competition_files, get_data_dir
+from spark_preprocessing import encode_string_categoricals
 from submission import validate_spark_submission
 
 
@@ -21,14 +22,21 @@ def main(argv=None):
     spark.sparkContext.setCheckpointDir('checkpoint/')
 
     data_dir = get_data_dir(args.competition)
+    train_filename, test_filename = competition_files(args.competition)
     train_data = spark.read.csv(
-        str(data_dir / 'train.csv'), header="true", inferSchema="true")
+        str(data_dir / train_filename), header="true", inferSchema="true")
+    test_data = spark.read.csv(
+        str(data_dir / test_filename), header="true", inferSchema="true")
     id_column, target_column = competition_column_names(args.competition)
     train_data = (train_data
                   .withColumnRenamed(id_column, "id")
                   .withColumnRenamed(target_column, "target"))
+    test_data = test_data.withColumnRenamed(id_column, "id")
 
     train_data = train_data.na.fill(-1)
+    test_data = test_data.na.fill(-1)
+    train_data, test_data = encode_string_categoricals(
+        train_data, test_data)
 
     print("loaded training data")
 
@@ -62,10 +70,6 @@ def main(argv=None):
     print(f"GINI ~={gini:g}")
 
     # prepare submission
-    test_data = spark.read.csv(
-        str(data_dir / 'test.csv'), header="true", inferSchema="true")
-    test_data = test_data.withColumnRenamed(id_column, "id")
-    test_data = test_data.na.fill(-1)
     print("loaded testing data")
 
     predictions = model.transform(

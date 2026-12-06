@@ -38,6 +38,14 @@ class PandasSubmissionTests(unittest.TestCase):
             id_column="ID_code",
         )
 
+    def test_accepts_home_credit_submission_headers(self):
+        submission_validator.validate_submission(
+            pd.DataFrame({"SK_ID_CURR": [100003, 100004], "TARGET": [0.2, 0.8]}),
+            [100003, 100004],
+            id_column="SK_ID_CURR",
+            score_column="TARGET",
+        )
+
     def test_rejects_invalid_schema_ids_and_scores(self):
         expected_ids = [1, 2]
         invalid_submissions = [

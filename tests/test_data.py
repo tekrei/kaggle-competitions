@@ -108,6 +108,42 @@ class GetDataDirTests(unittest.TestCase):
                 train_df.loc[1, "var_0"], 0.123456789, places=7)
             self.assertListEqual(train_df["target"].tolist(), [0, 1])
 
+    def test_reads_home_credit_application_files_and_normalizes_columns(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            download = Mock(return_value=str(data_dir))
+            kagglehub = Mock(competition_download=download)
+            train = pd.DataFrame({
+                "SK_ID_CURR": [100001, 100002],
+                "TARGET": [0, 1],
+                "DAYS_BIRTH": [-1, -2],
+                "AMT_CREDIT": [12345.6789, 23456.789],
+                "CODE_GENDER": ["F", "M"],
+            })
+            test = pd.DataFrame({
+                "SK_ID_CURR": [100003],
+                "DAYS_BIRTH": [-3],
+                "AMT_CREDIT": [34567.89],
+                "CODE_GENDER": ["XNA"],
+            })
+            train.to_csv(data_dir / "application_train.csv", index=False)
+            test.to_csv(data_dir / "application_test.csv", index=False)
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                train_df, test_df = data.read_data(
+                    data.HOME_CREDIT_COMPETITION)
+
+            download.assert_called_once_with(data.HOME_CREDIT_COMPETITION)
+            self.assertListEqual(
+                train_df["id"].tolist(), [100001, 100002])
+            self.assertListEqual(test_df["id"].tolist(), [100003])
+            self.assertListEqual(train_df["target"].tolist(), [0, 1])
+            self.assertEqual(train_df.loc[0, "DAYS_BIRTH"], -1)
+            self.assertEqual(train_df["AMT_CREDIT"].dtype, "float32")
+
     def test_reports_missing_files_from_download(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             data_dir = Path(temp_dir)

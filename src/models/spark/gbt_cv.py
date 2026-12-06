@@ -7,7 +7,8 @@ from pyspark.sql import SparkSession
 from pyspark.sql.types import *
 
 from cli import parse_script_args
-from data import competition_column_names, get_data_dir
+from data import competition_column_names, competition_files, get_data_dir
+from spark_preprocessing import encode_string_categoricals
 from submission import validate_spark_submission
 
 # A simple Apache Spark MLLib GBTClassifier with CrossValidation example
@@ -24,9 +25,12 @@ def main(argv=None):
     spark.sparkContext.setCheckpointDir('checkpoint/')
 
     data_dir = get_data_dir(args.competition)
-    train_data = spark.read.csv(str(data_dir / 'train.csv'), header="true", inferSchema="true")
+    train_filename, test_filename = competition_files(args.competition)
+    train_data = spark.read.csv(
+        str(data_dir / train_filename), header="true", inferSchema="true")
     train_data = train_data.na.fill(-1)
-    test_data = spark.read.csv(str(data_dir / 'test.csv'), header="true", inferSchema="true")
+    test_data = spark.read.csv(
+        str(data_dir / test_filename), header="true", inferSchema="true")
     test_data = test_data.na.fill(-1)
     id_column, target_column = competition_column_names(args.competition)
     train_data = (train_data
@@ -46,6 +50,8 @@ def main(argv=None):
     ]
     train_data = train_data.drop(*ps_calc_columns)
     test_data = test_data.drop(*ps_calc_columns)
+    train_data, test_data = encode_string_categoricals(
+        train_data, test_data)
 
     print(
         "after preprocessing training "

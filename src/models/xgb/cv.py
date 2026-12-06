@@ -5,7 +5,7 @@ import xgboost as xgb
 from cli import parse_script_args
 from data import competition_column_names, read_data
 from metrics import gini_xgb
-from preprocessing import drop_shared_columns
+from preprocessing import drop_shared_columns, encode_string_categoricals
 from submission import validate_submission
 
 # Read in our input data
@@ -39,6 +39,7 @@ def main(argv=None):
 
     df_train, df_test = drop_shared_columns(
         df_train, df_test, drop_set)
+    df_train, df_test = encode_string_categoricals(df_train, df_test)
 
     # Set xgboost parameters
     params = {
