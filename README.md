@@ -4,9 +4,11 @@ This folder contains Python scripts for [Porto Seguro’s Safe Driver Prediction
 
 - In these scripts [DMLC XGBoost](https://github.com/dmlc/xgboost), [Microsoft LightGBM](https://github.com/Microsoft/LightGBM), and [Apache Spark MLlib](https://spark.apache.org/mllib/) algorithms are used.
 - Single, cross-validated or stacked ensemble solutions are tested for this competition.
-- All of these scripts are developed with Python 3 and they require XGBoost, LightGBM, Spark MLlib, [scikit-learn](http://scikit-learn.org), [pandas](https://pandas.pydata.org/), and [matplotlib](https://matplotlib.org/) libraries to be installed in advance.
-- For usage of scripts [data files](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data) of the competition must be downloaded and put into `input` folder.
+- Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync` to install the project dependencies, including [KaggleHub](https://github.com/Kaggle/kagglehub). Use `uv run python src/<script>.py` to run a script.
+- Scripts download the competition files on demand with KaggleHub and read them from its local cache; data files are not stored in this repository. KaggleHub needs Kaggle authentication for this competition. Generate an API token in [Kaggle account settings](https://www.kaggle.com/settings/api), then either set `KAGGLE_API_TOKEN` in the environment or authenticate interactively with `uv run python -c "import kagglehub; kagglehub.login()"`. You must also have access to and accept the rules for the [competition data](https://www.kaggle.com/c/porto-seguro-safe-driver-prediction/data). Never commit the token.
+- The project requires Python 3.13 or newer.
+- The Dev Container uses Python 3.13 and runs `uv sync` after creation. GitHub Actions runs the unit tests, Ruff, and CodeQL analysis.
 
 ## LICENSE
 
-This repositoriy is licensed under [Apache License](./LICENSE).
+This repository is licensed under [Apache License](./LICENSE).
