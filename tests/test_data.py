@@ -200,7 +200,7 @@ class GetDataDirTests(unittest.TestCase):
             pd.DataFrame({
                 "date": ["2017-08-15"],
                 "store_nbr": [1],
-                "item_nbr": [100],
+                "item_nbr": [103501],
                 "unit_sales": [2.5],
                 "onpromotion": [True],
             }).to_csv(data_dir / "train.csv", index=False)
@@ -208,7 +208,7 @@ class GetDataDirTests(unittest.TestCase):
                 "id": [125497040],
                 "date": ["2017-08-16"],
                 "store_nbr": [1],
-                "item_nbr": [100],
+                "item_nbr": [103501],
                 "onpromotion": [False],
             }).to_csv(data_dir / "test.csv", index=False)
 

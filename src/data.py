@@ -219,7 +219,7 @@ def read_data(competition=PSSDP_COMPETITION):
         favorita_dtypes = {
             "id": np.uint32,
             "store_nbr": np.uint8,
-            "item_nbr": np.uint16,
+            "item_nbr": np.uint32,
             "unit_sales": np.float32,
             "onpromotion": "boolean",
         }
