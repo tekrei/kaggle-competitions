@@ -10,6 +10,7 @@ SANTANDER_TRANSACTION_COMPETITION = (
 )
 HOME_CREDIT_COMPETITION = "home-credit-default-risk"
 IEEE_FRAUD_COMPETITION = "ieee-fraud-detection"
+FAVORITA_COMPETITION = "favorita-grocery-sales-forecasting"
 IEEE_TRANSACTION_CATEGORICAL_COLUMNS = frozenset({
     "ProductCD",
     "card4",
@@ -43,7 +44,9 @@ SUPPORTED_COMPETITIONS = (
     SANTANDER_TRANSACTION_COMPETITION,
     HOME_CREDIT_COMPETITION,
     IEEE_FRAUD_COMPETITION,
+    FAVORITA_COMPETITION,
 )
+REGRESSION_COMPETITIONS = (FAVORITA_COMPETITION,)
 INPUT_DIR = Path(__file__).resolve().parent.parent / "input"
 
 
@@ -58,6 +61,8 @@ def competition_column_names(competition):
         return "SK_ID_CURR", "TARGET"
     if competition == IEEE_FRAUD_COMPETITION:
         return "TransactionID", "isFraud"
+    if competition == FAVORITA_COMPETITION:
+        return "id", "unit_sales"
     raise ValueError(f"Unsupported competition: {competition}")
 
 
@@ -75,6 +80,17 @@ def competition_auxiliary_files(competition):
     if competition == IEEE_FRAUD_COMPETITION:
         return "train_identity.csv", "test_identity.csv"
     return ()
+
+
+def _extract_favorita_archives(data_dir, missing_files):
+    import py7zr
+
+    for filename in missing_files:
+        archive_path = data_dir / f"{filename}.7z"
+        if not archive_path.is_file():
+            continue
+        with py7zr.SevenZipFile(archive_path, mode="r") as archive:
+            archive.extract(path=data_dir, targets=[filename])
 
 
 def get_data_dir(competition=PSSDP_COMPETITION):
@@ -95,6 +111,10 @@ def get_data_dir(competition=PSSDP_COMPETITION):
     data_dir = Path(kagglehub.competition_download(competition))
     missing_files = [filename for filename in required_files
                      if not (data_dir / filename).is_file()]
+    if competition == FAVORITA_COMPETITION:
+        _extract_favorita_archives(data_dir, missing_files)
+        missing_files = [filename for filename in required_files
+                         if not (data_dir / filename).is_file()]
     if missing_files:
         raise FileNotFoundError(
             "KaggleHub download is missing required competition files: "
@@ -195,6 +215,31 @@ def read_data(competition=PSSDP_COMPETITION):
             "reading identity data...",
             flush=True,
         )
+    elif competition == FAVORITA_COMPETITION:
+        favorita_dtypes = {
+            "id": np.uint32,
+            "store_nbr": np.uint8,
+            "item_nbr": np.uint16,
+            "unit_sales": np.float32,
+            "onpromotion": "boolean",
+        }
+        train_df = pd.read_csv(
+            data_dir / train_filename,
+            dtype=favorita_dtypes,
+            parse_dates=["date"],
+        )
+        test_df = pd.read_csv(
+            data_dir / test_filename,
+            dtype=favorita_dtypes,
+            parse_dates=["date"],
+        )
+        for column in ("store_nbr", "item_nbr"):
+            categories = pd.Index(train_df[column].unique()).union(
+                pd.Index(test_df[column].unique())
+            )
+            category_dtype = pd.CategoricalDtype(categories=categories)
+            train_df[column] = train_df[column].astype(category_dtype)
+            test_df[column] = test_df[column].astype(category_dtype)
     else:
         train_df = pd.read_csv(
             data_dir / train_filename, **read_csv_options)
@@ -217,7 +262,7 @@ def read_data(competition=PSSDP_COMPETITION):
             "reading identity data...",
             flush=True,
         )
-    else:
+    elif competition != FAVORITA_COMPETITION:
         test_df = pd.read_csv(
             data_dir / test_filename, **read_csv_options)
         change_datatype(test_df, allow_float16=allow_float16)

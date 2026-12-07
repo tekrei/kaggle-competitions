@@ -12,6 +12,7 @@ def validate_submission(
     expected_ids: Iterable[object],
     id_column="id",
     score_column="target",
+    score_bounds=(0, 1),
 ) -> None:
     if not isinstance(submission, pd.DataFrame):
         raise TypeError("Submission must be a pandas DataFrame")
@@ -42,8 +43,19 @@ def validate_submission(
     score_values = scores.to_numpy(dtype=np.float64, na_value=np.nan)
     if not np.isfinite(score_values).all():
         raise ValueError("Submission scores must be finite")
-    if ((score_values < 0) | (score_values > 1)).any():
-        raise ValueError("Submission scores must be between 0 and 1")
+    lower_bound, upper_bound = score_bounds
+    if (
+        lower_bound is not None
+        and upper_bound is not None
+        and ((score_values < lower_bound) | (score_values > upper_bound)).any()
+    ):
+        raise ValueError(
+            f"Submission scores must be between {lower_bound} "
+            f"and {upper_bound}")
+    if lower_bound is not None and (score_values < lower_bound).any():
+        raise ValueError(f"Submission scores must be at least {lower_bound}")
+    if upper_bound is not None and (score_values > upper_bound).any():
+        raise ValueError(f"Submission scores must be at most {upper_bound}")
 
 
 def validate_spark_submission(

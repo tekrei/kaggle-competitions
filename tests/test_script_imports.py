@@ -16,6 +16,7 @@ import data
 
 SCRIPT_MODULES = (
     "models.lightgbm.stratified",
+    "models.lightgbm.regression",
     "models.spark.gbt_cv",
     "models.spark.gbt",
     "models.stacked",
@@ -75,6 +76,16 @@ class ScriptImportTests(unittest.TestCase):
         self.assertEqual(args.folds, 5)
         self.assertEqual(args.seed, 12)
         self.assertEqual(args.competition, data.IEEE_FRAUD_COMPETITION)
+
+    def test_favorita_model_defaults_to_its_competition(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            args = cli.parse_script_args(
+        "test",
+        argv=["--output-dir", temp_dir],
+        default_competition=data.FAVORITA_COMPETITION,
+            )
+
+        self.assertEqual(args.competition, data.FAVORITA_COMPETITION)
         self.assertEqual(args.output_dir, Path(temp_dir))
 
 

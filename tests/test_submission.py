@@ -57,6 +57,14 @@ class PandasSubmissionTests(unittest.TestCase):
             score_column="isFraud",
         )
 
+    def test_accepts_nonnegative_unbounded_regression_predictions(self):
+        submission_validator.validate_submission(
+            pd.DataFrame({"id": [1, 2], "unit_sales": [0.0, 3.5]}),
+            [1, 2],
+            score_column="unit_sales",
+            score_bounds=(0, None),
+        )
+
     def test_rejects_invalid_schema_ids_and_scores(self):
         expected_ids = [1, 2]
         invalid_submissions = [

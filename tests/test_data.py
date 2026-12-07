@@ -192,6 +192,73 @@ class GetDataDirTests(unittest.TestCase):
             self.assertTrue(
                 isinstance(train_df["ProductCD"].dtype, pd.CategoricalDtype))
 
+    def test_reads_favorita_files_and_normalizes_target(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = Path(temp_dir)
+            download = Mock(return_value=str(data_dir))
+            kagglehub = Mock(competition_download=download)
+            pd.DataFrame({
+                "date": ["2017-08-15"],
+                "store_nbr": [1],
+                "item_nbr": [100],
+                "unit_sales": [2.5],
+                "onpromotion": [True],
+            }).to_csv(data_dir / "train.csv", index=False)
+            pd.DataFrame({
+                "id": [125497040],
+                "date": ["2017-08-16"],
+                "store_nbr": [1],
+                "item_nbr": [100],
+                "onpromotion": [False],
+            }).to_csv(data_dir / "test.csv", index=False)
+
+            with (
+                patch.object(data, "INPUT_DIR", data_dir / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                train_df, test_df = data.read_data(
+                    data.FAVORITA_COMPETITION)
+
+            download.assert_called_once_with(data.FAVORITA_COMPETITION)
+            self.assertListEqual(train_df["target"].tolist(), [2.5])
+            self.assertTrue(
+                pd.api.types.is_datetime64_any_dtype(train_df["date"]))
+            self.assertIsInstance(
+                train_df["store_nbr"].dtype, pd.CategoricalDtype)
+            self.assertIsInstance(
+                train_df["item_nbr"].dtype, pd.CategoricalDtype)
+            self.assertListEqual(test_df["id"].tolist(), [125497040])
+            self.assertNotIn("target", test_df.columns)
+
+    def test_extracts_compressed_favorita_files_from_kaggle_cache(self):
+        import py7zr
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            data_dir = root / "cache"
+            source_dir = root / "source"
+            data_dir.mkdir()
+            source_dir.mkdir()
+            for filename in ("train.csv", "test.csv"):
+                source_file = source_dir / filename
+                source_file.write_text("id,date\n1,2017-01-01\n")
+                with py7zr.SevenZipFile(
+                    data_dir / f"{filename}.7z", mode="w"
+                ) as archive:
+                    archive.write(source_file, arcname=filename)
+            kagglehub = Mock(
+                competition_download=Mock(return_value=str(data_dir)))
+
+            with (
+                patch.object(data, "INPUT_DIR", root / "input"),
+                patch.dict(sys.modules, {"kagglehub": kagglehub}),
+            ):
+                extracted_dir = data.get_data_dir(data.FAVORITA_COMPETITION)
+
+            self.assertEqual(extracted_dir, data_dir)
+            self.assertTrue((data_dir / "train.csv").is_file())
+            self.assertTrue((data_dir / "test.csv").is_file())
+
     def test_requires_both_ieee_identity_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             data_dir = Path(temp_dir)
